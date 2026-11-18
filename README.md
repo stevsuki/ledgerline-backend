@@ -2,7 +2,7 @@
 
 A Go backend template built on **Clean Architecture** (repository + service pattern), Gin, PostgreSQL (GORM), JWT, and Swagger.
 
-- Go 1.25 · Gin · GORM · golang-migrate · JWT (HS256) · slog · swaggo
+- Go 1.26 · Gin · GORM · golang-migrate · JWT (HS256) · slog · swaggo
 - Every cross-layer dependency goes through an **interface** declared in `internal/domain`
 
 ## Folder structure
