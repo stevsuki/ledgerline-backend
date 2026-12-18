@@ -52,6 +52,12 @@ The source of truth is [internal/domain/error_codes.go](internal/domain/error_co
 | `AUTH_INVALID_OTP` | 400 | Wrong, expired, or already used reset code |
 | `AUTH_OTP_MAX_ATTEMPTS` | 429 | Too many wrong codes; the client must request a new one |
 | `AUTH_RESET_REQUESTED_TOO_SOON` | 429 | Reset requested inside the cooldown; `Retry-After` holds the wait |
+| `AUTH_WRONG_PASSWORD` | 400 | The current password, asked again before a 2FA change, is wrong (`field: password`) |
+| `AUTH_PASSWORD_UNCHANGED` | 400 | The new password is the current one (`field: new_password`) |
+| `AUTH_2FA_INVALID_CODE` | 400 | Wrong, expired or already used authenticator / recovery code (`field: code`); at sign-in it counts toward `AUTH_ACCOUNT_LOCKED` |
+| `AUTH_2FA_ALREADY_ENABLED` | 409 | Setup or enable asked for while 2FA is already on |
+| `AUTH_2FA_NOT_ENABLED` | 409 | Disable, new recovery codes or a code check asked for while 2FA is off |
+| `AUTH_2FA_SETUP_REQUIRED` | 409 | `POST /auth/2fa/enable` before `POST /auth/2fa/setup` |
 
 `POST /auth/forgot-password` always answers 200, whether or not the address exists.
 
@@ -63,6 +69,7 @@ The source of truth is [internal/domain/error_codes.go](internal/domain/error_co
 | `USER_EMAIL_TAKEN` | 409 | The email is already registered (`field: email`) |
 | `USER_INVALID_ROLE` | 400 | `role_id` is empty or points at no role (`field: role_id`) |
 | `USER_INVALID_DATA` | 400 | Another user field was rejected |
+| `USER_INVALID_CURRENCY` | 400 | `base_currency` is not IDR, USD or SGD (`field: base_currency`) |
 
 ## Category
 
@@ -100,6 +107,70 @@ The source of truth is [internal/domain/error_codes.go](internal/domain/error_co
 | `RECURRING_INVALID_FREQUENCY` | 400 | `frequency` is not weekly, monthly, quarterly or annual (`field: frequency`) |
 | `RECURRING_INVALID_DATE` | 400 | `next_due_date` is missing (`field: next_due_date`) |
 | `RECURRING_PAUSED` | 409 | A payment was confirmed on a paused item |
+| `RECURRING_AUTO_OVERDUE` | 400 | `auto_record` was switched on for an item whose `next_due_date` is already past (`field: next_due_date`) |
+
+## Transfer
+
+| Code | Status | When |
+|---|---|---|
+| `TRANSFER_NOT_FOUND` | 404 | No transfer with that id for this user |
+| `TRANSFER_INVALID_WALLET` | 400 | One side names no wallet of this user (`field: from_wallet_id` / `to_wallet_id`) |
+| `TRANSFER_SAME_WALLET` | 400 | Both sides name the same wallet (`field: to_wallet_id`) |
+| `TRANSFER_INVALID_AMOUNT` | 400 | An amount is not greater than 0, `amount_in` is missing between two currencies, or differs from `amount_out` within one (`field: amount_out` / `amount_in`) |
+| `TRANSFER_INVALID_DATA` | 400 | `note` is longer than 255 or `occurred_at` is missing (`field: note` / `occurred_at`) |
+
+## Import & export
+
+| Code | Status | When |
+|---|---|---|
+| `IMPORT_UNREADABLE` | 400 | The file is not a CSV with rows in it (`field: content`) |
+| `IMPORT_TOO_LARGE` | 400 | More rows than one import takes; bring it in by the month |
+| `IMPORT_INVALID_ROW` | 400 | No rows were sent, or one of them cannot be saved; the message says which. Nothing is saved |
+| `EXPORT_TOO_LARGE` | 400 | More rows than the chosen format carries; narrow the period or use CSV |
+
+## Goal
+
+| Code | Status | When |
+|---|---|---|
+| `GOAL_NOT_FOUND` | 404 | No goal with that id for this user |
+| `GOAL_NAME_TAKEN` | 409 | This user already has a goal by that name, case ignored (`field: name`) |
+| `GOAL_INVALID_DATA` | 400 | `name` is blank or `icon` is longer than 50 (`field: name` / `icon`) |
+| `GOAL_INVALID_WALLET` | 400 | `wallet_id` names no wallet of this user (`field: wallet_id`) |
+| `GOAL_INVALID_TARGET` | 400 | `target_amount` is not greater than 0 (`field: target_amount`) |
+| `GOAL_INVALID_DATE` | 400 | `target_date` is in the past, or `contributed_on` is in the future (`field: target_date` / `contributed_on`) |
+| `GOAL_CURRENCY_LOCKED` | 409 | A goal that already has contributions was moved to a wallet in another currency (`field: wallet_id`) |
+| `GOAL_INVALID_AMOUNT` | 400 | A contribution of 0, or a negative `opening_amount` (`field: amount` / `opening_amount`) |
+| `GOAL_INSUFFICIENT_SAVED` | 400 | A withdrawal, or removing a contribution, would leave the goal below 0; the message states what it holds (`field: amount`) |
+| `GOAL_CONTRIBUTION_NOT_FOUND` | 404 | No contribution with that id on that goal |
+
+## Shared budget
+
+A budget the caller is not an active member of answers `SHARED_BUDGET_NOT_FOUND`, never
+`FORBIDDEN`, so its existence is not revealed.
+
+| Code | Status | When |
+|---|---|---|
+| `SHARED_BUDGET_NOT_FOUND` | 404 | No shared budget with that id that the caller is a member of |
+| `SHARED_BUDGET_INVALID_DATA` | 400 | `name` is blank or longer than 100, or an entry's `note` is longer than 255 (`field: name` / `note`) |
+| `SHARED_INVALID_CURRENCY` | 400 | `currency` is not IDR, USD or SGD (`field: currency`) |
+| `SHARED_OWNER_ONLY` | 403 | A member tried something only the owner may do: rename, delete, invite, remove, or change categories |
+| `SHARED_OWNER_CANNOT_LEAVE` | 409 | The owner tried to leave, or to remove the owner's own row; delete the budget instead |
+| `SHARED_MEMBER_NOT_FOUND` | 404 | No member or invitation with that id on that budget |
+| `SHARED_MEMBER_EXISTS` | 409 | That email is already on the budget or invited to it, or the caller already belongs to it (`field: email`) |
+| `SHARED_INVALID_EMAIL` | 400 | `email` is not a valid address (`field: email`) |
+| `SHARED_INVITE_SELF` | 400 | The owner invited their own email (`field: email`) |
+| `SHARED_INVITE_NOT_FOUND` | 404 | No open invitation with that id addressed to the caller's email |
+| `SHARED_CATEGORY_NOT_FOUND` | 404 | No category with that id on that budget |
+| `SHARED_CATEGORY_NAME_TAKEN` | 409 | The budget already has a category by that name, case ignored (`field: name`) |
+| `SHARED_CATEGORY_INVALID_DATA` | 400 | `name` is blank or longer than 100 (`field: name`) |
+| `SHARED_CATEGORY_INVALID_LIMIT` | 400 | `monthly_limit` is not greater than 0 (`field: monthly_limit`) |
+| `SHARED_CATEGORY_IN_USE` | 409 | The category has expenses this month; the message says how many |
+| `SHARED_ENTRY_NOT_FOUND` | 404 | No entry with that id on that budget |
+| `SHARED_ENTRY_INVALID_KIND` | 400 | `kind` is not contribution or expense (`field: kind`) |
+| `SHARED_ENTRY_INVALID_CATEGORY` | 400 | An expense has no `category_id`, or it names no category of this budget (`field: category_id`) |
+| `SHARED_ENTRY_INVALID_AMOUNT` | 400 | `amount` is not greater than 0 (`field: amount`) |
+| `SHARED_ENTRY_INVALID_DATE` | 400 | `occurred_on` is in the future (`field: occurred_on`) |
+| `SHARED_ENTRY_NOT_YOURS` | 403 | Only the entry's author, or the owner, may remove it |
 
 ## Role
 

@@ -45,7 +45,7 @@ func TestRecurringOverviewOf(t *testing.T) {
 
 	today := day(2026, time.August, 27)
 	item := func(amount int64, frequency domain.RecurringFrequency, due time.Time) domain.Recurring {
-		return domain.Recurring{Amount: amount, Currency: domain.BaseCurrency, Frequency: frequency, NextDueDate: due}
+		return domain.Recurring{Amount: amount, Currency: domain.DefaultBaseCurrency, Frequency: frequency, NextDueDate: due}
 	}
 
 	paused := item(186_000, domain.RecurringMonthly, day(2026, time.September, 1))
@@ -60,7 +60,7 @@ func TestRecurringOverviewOf(t *testing.T) {
 		item(120_000, domain.RecurringWeekly, day(2026, time.September, 3)),
 		paused,
 		dollars,
-	}, today)
+	}, domain.DefaultBaseCurrency, today)
 
 	assert.Equal(t, int64(4_500_000+100_000+100_000+520_000), overview.MonthlyCommitment)
 	assert.Equal(t, int64(4_500_000+300_000+120_000), overview.DueSoonTotal)

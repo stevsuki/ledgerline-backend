@@ -13,9 +13,6 @@ import (
 	"github.com/stevensuki/ledgerline-backend/internal/repository/postgres/model"
 )
 
-// defaultCategoryOrder: oldest first, id as the tie breaker.
-const defaultCategoryOrder = "created_at ASC, id ASC"
-
 type categoryRepository struct {
 	db *gorm.DB
 }

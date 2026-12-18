@@ -22,6 +22,7 @@ type CreateRecurringRequestDTO struct {
 	Frequency   string    `json:"frequency" binding:"required" example:"monthly" enum:"weekly,monthly,quarterly,annual"`
 	NextDueDate string    `json:"next_due_date" binding:"required,datetime=2006-01-02" example:"2026-09-01"`
 	IsPaused    bool      `json:"is_paused" example:"false"`
+	AutoRecord  bool      `json:"auto_record" example:"true"`
 }
 
 func (c CreateRecurringRequestDTO) ToInput() domain.CreateRecurringInput {
@@ -33,6 +34,7 @@ func (c CreateRecurringRequestDTO) ToInput() domain.CreateRecurringInput {
 		Frequency:   domain.RecurringFrequency(c.Frequency),
 		NextDueDate: parseDate(c.NextDueDate),
 		IsPaused:    c.IsPaused,
+		AutoRecord:  c.AutoRecord,
 	}
 }
 
@@ -44,6 +46,7 @@ type UpdateRecurringRequestDTO struct {
 	Frequency   *string    `json:"frequency" binding:"omitempty" example:"monthly" enum:"weekly,monthly,quarterly,annual"`
 	NextDueDate *string    `json:"next_due_date" binding:"omitempty,datetime=2006-01-02" example:"2026-09-01"`
 	IsPaused    *bool      `json:"is_paused" example:"false"`
+	AutoRecord  *bool      `json:"auto_record" example:"true"`
 }
 
 func (c UpdateRecurringRequestDTO) ToInput() domain.UpdateRecurringInput {
@@ -53,6 +56,7 @@ func (c UpdateRecurringRequestDTO) ToInput() domain.UpdateRecurringInput {
 		Name:       c.Name,
 		Amount:     c.Amount,
 		IsPaused:   c.IsPaused,
+		AutoRecord: c.AutoRecord,
 	}
 	if c.Frequency != nil {
 		frequency := domain.RecurringFrequency(*c.Frequency)
@@ -100,6 +104,7 @@ type RecurringResponseDTO struct {
 	Frequency    string    `json:"frequency" example:"monthly" enum:"weekly,monthly,quarterly,annual"`
 	NextDueDate  string    `json:"next_due_date" example:"2026-09-01"`
 	IsPaused     bool      `json:"is_paused" example:"false"`
+	AutoRecord   bool      `json:"auto_record" example:"true"`
 }
 
 func NewRecurringResponseDTO(r *domain.Recurring) RecurringResponseDTO {
@@ -116,6 +121,7 @@ func NewRecurringResponseDTO(r *domain.Recurring) RecurringResponseDTO {
 		Frequency:    string(r.Frequency),
 		NextDueDate:  r.NextDueDate.Format(dateLayout),
 		IsPaused:     r.IsPaused,
+		AutoRecord:   r.AutoRecord,
 	}
 }
 

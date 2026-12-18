@@ -82,6 +82,7 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 	}
 
 	user.Status = domain.Status(row.Status)
+	user.BaseCurrency = domain.Currency(row.BaseCurrency)
 	user.PasswordChangedAt = row.PasswordChangedAt
 	user.CreatedAt = row.CreatedAt
 	user.UpdatedAt = row.UpdatedAt
@@ -99,9 +100,10 @@ func (r *userRepository) Update(ctx context.Context, user *domain.User) error {
 	result := dbFrom(ctx, r.db).
 		Model(&model.UserModel{ID: user.ID}).
 		Updates(map[string]any{
-			"full_name":  user.FullName,
-			"role_id":    user.RoleID,
-			"updated_by": user.UpdatedBy,
+			"full_name":     user.FullName,
+			"role_id":       user.RoleID,
+			"base_currency": string(user.BaseCurrency),
+			"updated_by":    user.UpdatedBy,
 		})
 	if result.Error != nil {
 		return userErrors.wrap("update user", result.Error)
@@ -154,6 +156,19 @@ func (r *userRepository) ExistsByEmail(ctx context.Context, email string) (bool,
 		return false, userErrors.wrap("check email exists", err)
 	}
 	return count > 0, nil
+}
+
+func (r *userRepository) BaseCurrency(ctx context.Context, userID uuid.UUID) (domain.Currency, error) {
+	return baseCurrencyOf(dbFrom(ctx, r.db), userID)
+}
+
+// baseCurrencyOf: shared with the repositories whose totals are stated in it.
+func baseCurrencyOf(db *gorm.DB, userID uuid.UUID) (domain.Currency, error) {
+	var row model.UserModel
+	if err := db.Select("base_currency").Where("id = ?", userID).Take(&row).Error; err != nil {
+		return "", userErrors.wrap("get base currency", err)
+	}
+	return domain.Currency(row.BaseCurrency), nil
 }
 
 // UpdatePassword is separate from Update so the PATCH endpoint cannot reach these columns.

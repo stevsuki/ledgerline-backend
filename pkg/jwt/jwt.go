@@ -16,6 +16,8 @@ const (
 	tokenTypeAccess  = "access"
 	tokenTypeRefresh = "refresh"
 	tokenTypeReset   = "reset"
+	// Between a correct password and a correct second factor; grants nothing on its own.
+	tokenTypeTwoFactor = "two_factor"
 )
 
 type Claims struct {
@@ -33,16 +35,30 @@ type Manager struct {
 	accessTTL  time.Duration
 	refreshTTL time.Duration
 	resetTTL   time.Duration
+	// twoFactorTTL: how long the user has to type the second factor.
+	twoFactorTTL time.Duration
 }
+
+// defaultTwoFactorTTL applies until WithTwoFactorTTL says otherwise.
+const defaultTwoFactorTTL = 5 * time.Minute
 
 func NewManager(secret, issuer string, accessTTL, refreshTTL, resetTTL time.Duration) *Manager {
 	return &Manager{
-		secret:     []byte(secret),
-		issuer:     issuer,
-		accessTTL:  accessTTL,
-		refreshTTL: refreshTTL,
-		resetTTL:   resetTTL,
+		secret:       []byte(secret),
+		issuer:       issuer,
+		accessTTL:    accessTTL,
+		refreshTTL:   refreshTTL,
+		resetTTL:     resetTTL,
+		twoFactorTTL: defaultTwoFactorTTL,
 	}
+}
+
+// WithTwoFactorTTL sets the lifetime of the two-factor challenge.
+func (m *Manager) WithTwoFactorTTL(ttl time.Duration) *Manager {
+	if ttl > 0 {
+		m.twoFactorTTL = ttl
+	}
+	return m
 }
 
 // Compile-time check against the domain contract.
@@ -67,6 +83,15 @@ func (m *Manager) GenerateResetToken(c domain.TokenClaims) (string, int64, error
 		return "", 0, err
 	}
 	return token, int64(m.resetTTL.Seconds()), nil
+}
+
+// GenerateTwoFactorToken: the challenge handed out when a password checks out but 2FA is on.
+func (m *Manager) GenerateTwoFactorToken(c domain.TokenClaims) (string, int64, error) {
+	token, err := m.generate(c, tokenTypeTwoFactor, m.twoFactorTTL)
+	if err != nil {
+		return "", 0, err
+	}
+	return token, int64(m.twoFactorTTL.Seconds()), nil
 }
 
 func (m *Manager) generate(c domain.TokenClaims, tokenType string, ttl time.Duration) (string, error) {
@@ -107,6 +132,11 @@ func (m *Manager) VerifyRefreshToken(token string) (*domain.TokenClaims, error) 
 // VerifyResetToken: ensure the token is of the reset type.
 func (m *Manager) VerifyResetToken(token string) (*domain.TokenClaims, error) {
 	return m.parse(token, tokenTypeReset)
+}
+
+// VerifyTwoFactorToken: ensure the token is a two-factor challenge.
+func (m *Manager) VerifyTwoFactorToken(token string) (*domain.TokenClaims, error) {
+	return m.parse(token, tokenTypeTwoFactor)
 }
 
 func (m *Manager) parse(tokenString, wantType string) (*domain.TokenClaims, error) {

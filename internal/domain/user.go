@@ -40,6 +40,7 @@ type User struct {
 	RoleID              uuid.UUID
 	RoleName            string // from the roles join, never written back
 	Status              Status
+	BaseCurrency        Currency // what this account's headline totals are stated in
 	PasswordChangedAt   time.Time
 	FailedLoginAttempts int
 	LockedUntil         *time.Time
@@ -58,8 +59,14 @@ type UserFilter struct {
 	OrderBy string // ORDER BY clause, may only be filled via pagination.Sortable
 }
 
+// BaseCurrencyReader: the currency one account's totals are stated in.
+type BaseCurrencyReader interface {
+	BaseCurrency(ctx context.Context, userID uuid.UUID) (Currency, error)
+}
+
 // UserRepository: port to storage.
 type UserRepository interface {
+	BaseCurrencyReader
 	List(ctx context.Context, filter UserFilter) ([]User, int, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*User, error)
 	Create(ctx context.Context, user *User) error

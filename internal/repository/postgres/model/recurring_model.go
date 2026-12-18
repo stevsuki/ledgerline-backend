@@ -21,6 +21,7 @@ type RecurringModel struct {
 	NextDueDate time.Time `gorm:"type:date;not null"`
 	AnchorDay   int       `gorm:"not null"`
 	IsPaused    bool      `gorm:"not null;default:false"`
+	AutoRecord  bool      `gorm:"not null;default:false"`
 	CreatedAt   time.Time
 	CreatedBy   *uuid.UUID `gorm:"type:uuid"`
 	UpdatedAt   time.Time
@@ -47,6 +48,7 @@ type RecurringRow struct {
 	NextDueDate  time.Time
 	AnchorDay    int
 	IsPaused     bool
+	AutoRecord   bool
 	CreatedAt    time.Time
 	CreatedBy    *uuid.UUID
 	UpdatedAt    time.Time
@@ -70,6 +72,7 @@ func (r *RecurringRow) ToDomain() *domain.Recurring {
 		NextDueDate:  r.NextDueDate,
 		AnchorDay:    r.AnchorDay,
 		IsPaused:     r.IsPaused,
+		AutoRecord:   r.AutoRecord,
 		CreatedAt:    r.CreatedAt,
 		CreatedBy:    r.CreatedBy,
 		UpdatedAt:    r.UpdatedAt,
@@ -91,6 +94,7 @@ func RecurringFromDomain(recurring *domain.Recurring) RecurringModel {
 		NextDueDate: recurring.NextDueDate,
 		AnchorDay:   recurring.AnchorDay,
 		IsPaused:    recurring.IsPaused,
+		AutoRecord:  recurring.AutoRecord,
 		CreatedAt:   recurring.CreatedAt,
 		CreatedBy:   recurring.CreatedBy,
 		UpdatedAt:   recurring.UpdatedAt,

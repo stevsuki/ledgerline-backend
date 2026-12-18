@@ -80,11 +80,21 @@ type Recurring struct {
 	NextDueDate  time.Time
 	AnchorDay    int
 	IsPaused     bool
+	AutoRecord   bool // recorded by the schedule itself, not confirmed by hand
 	CreatedAt    time.Time
 	CreatedBy    *uuid.UUID
 	UpdatedAt    time.Time
 	UpdatedBy    *uuid.UUID
 	DeletedBy    *uuid.UUID
+}
+
+// RunsItself: the schedule records this item without being asked.
+func (r *Recurring) RunsItself() bool { return r.AutoRecord && !r.IsPaused }
+
+// RecurringRef: just enough to open one item.
+type RecurringRef struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
 }
 
 // RecurringOverview: the cards above the list, base currency only.
@@ -104,6 +114,10 @@ type RecurringRepository interface {
 	GetByID(ctx context.Context, id, userID uuid.UUID) (*Recurring, error)
 	Create(ctx context.Context, recurring *Recurring) error
 	Update(ctx context.Context, recurring *Recurring) error
+	// Lock holds the row until the transaction ends, so one due date is recorded once.
+	Lock(ctx context.Context, id, userID uuid.UUID) error
+	// ListAutoDue: the items of every account that record themselves and are due by today.
+	ListAutoDue(ctx context.Context, today time.Time) ([]RecurringRef, error)
 	Delete(ctx context.Context, id, userID uuid.UUID) error
 }
 
@@ -115,6 +129,7 @@ type CreateRecurringInput struct {
 	Frequency   RecurringFrequency
 	NextDueDate time.Time
 	IsPaused    bool
+	AutoRecord  bool
 }
 
 type UpdateRecurringInput struct {
@@ -125,6 +140,7 @@ type UpdateRecurringInput struct {
 	Frequency   *RecurringFrequency
 	NextDueDate *time.Time
 	IsPaused    *bool
+	AutoRecord  *bool
 }
 
 // ConfirmRecurringInput: what the person may correct before the payment is recorded.
@@ -142,4 +158,6 @@ type RecurringService interface {
 	Delete(ctx context.Context, userID, id uuid.UUID) error
 	Overview(ctx context.Context, userID uuid.UUID, today time.Time) (RecurringOverview, error)
 	Confirm(ctx context.Context, userID, id uuid.UUID, input ConfirmRecurringInput) (*Recurring, error)
+	// RecordDue records every automatic payment due by now and returns how many it wrote.
+	RecordDue(ctx context.Context, now time.Time) (int, error)
 }

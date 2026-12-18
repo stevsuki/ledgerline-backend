@@ -99,6 +99,84 @@ definitions:
         example: 01a05b87-ac4c-7332-a78c-c60bcec135de
         type: string
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.BillReminderResponseDTO:
+    properties:
+      amount:
+        example: 425000
+        type: integer
+      auto_record:
+        example: true
+        type: boolean
+      category_name:
+        example: Utilities
+        type: string
+      currency:
+        example: IDR
+        type: string
+      days_left:
+        example: 5
+        type: integer
+      due_date:
+        example: "2026-09-01"
+        type: string
+      frequency:
+        example: monthly
+        type: string
+      icon:
+        example: wifi
+        type: string
+      name:
+        example: Biznet Home
+        type: string
+      recurring_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      wallet_name:
+        example: BCA Payroll
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.BudgetAlertResponseDTO:
+    properties:
+      alert_threshold_percent:
+        example: 80
+        type: integer
+      budget_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      carried_over:
+        example: 0
+        type: integer
+      category_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      category_name:
+        example: Subscription
+        type: string
+      color:
+        example: c4
+        type: string
+      icon:
+        example: monitor
+        type: string
+      is_fixed:
+        example: false
+        type: boolean
+      is_over:
+        example: true
+        type: boolean
+      monthly_limit:
+        example: 1000000
+        type: integer
+      remaining:
+        example: -180000
+        type: integer
+      spent:
+        example: 1180000
+        type: integer
+      used_percent:
+        example: 118
+        type: integer
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.BudgetOverviewResponseDTO:
     properties:
       across_category:
@@ -255,6 +333,25 @@ definitions:
         example: 2700000
         type: integer
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ChangePasswordRequestDTO:
+    properties:
+      confirm_new_password:
+        example: RahasiaBaru123!
+        type: string
+      current_password:
+        example: Rahasia123!
+        maxLength: 72
+        type: string
+      new_password:
+        example: RahasiaBaru123!
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - confirm_new_password
+    - current_password
+    - new_password
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ConfirmRecurringRequestDTO:
     properties:
       amount:
@@ -309,11 +406,57 @@ definitions:
       type:
         type: string
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateContributionRequestDTO:
+    properties:
+      amount:
+        description: 'Amount: positive puts money aside, negative takes it back out.'
+        example: 1000000
+        type: integer
+      contributed_on:
+        example: "2026-08-25"
+        type: string
+      note:
+        example: August payday
+        maxLength: 255
+        type: string
+    required:
+    - amount
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateGoalRequestDTO:
+    properties:
+      icon:
+        example: home
+        maxLength: 50
+        type: string
+      name:
+        example: House down payment
+        maxLength: 100
+        type: string
+      opening_amount:
+        example: 0
+        type: integer
+      target_amount:
+        example: 400000000
+        type: integer
+      target_date:
+        example: "2028-12-01"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+    required:
+    - name
+    - target_amount
+    - wallet_id
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateRecurringRequestDTO:
     properties:
       amount:
         example: 425000
         type: integer
+      auto_record:
+        example: true
+        type: boolean
       category_id:
         example: b0000000-0000-0000-0000-000000000002
         type: string
@@ -385,6 +528,63 @@ definitions:
         type: array
     required:
     - name
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedBudgetRequestDTO:
+    properties:
+      currency:
+        enum:
+        - IDR
+        - USD
+        - SGD
+        example: IDR
+        type: string
+      name:
+        example: Household
+        maxLength: 100
+        type: string
+    required:
+    - currency
+    - name
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedCategoryRequestDTO:
+    properties:
+      monthly_limit:
+        example: 2500000
+        type: integer
+      name:
+        example: Groceries
+        maxLength: 100
+        type: string
+    required:
+    - monthly_limit
+    - name
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedEntryRequestDTO:
+    properties:
+      amount:
+        description: 'Amount: always positive; the kind says which way it went.'
+        example: 350000
+        type: integer
+      category_id:
+        description: 'CategoryID: required for an expense, ignored for a contribution.'
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      kind:
+        enum:
+        - contribution
+        - expense
+        example: expense
+        type: string
+      note:
+        example: Weekly groceries
+        maxLength: 255
+        type: string
+      occurred_on:
+        example: "2026-08-25"
+        type: string
+    required:
+    - amount
+    - kind
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateTransactionRequestDTO:
     properties:
@@ -512,6 +712,315 @@ definitions:
     required:
     - email
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalContributionResponseDTO:
+    properties:
+      amount:
+        example: 1000000
+        type: integer
+      contributed_on:
+        example: "2026-08-25"
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      note:
+        example: August payday
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalOverviewResponseDTO:
+    properties:
+      achieved_count:
+        example: 0
+        type: integer
+      active_count:
+        example: 3
+        type: integer
+      currency:
+        example: IDR
+        type: string
+      streak:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SavingsStreakResponseDTO'
+      total_saved:
+        example: 206400000
+        type: integer
+      total_target:
+        example: 486000000
+        type: integer
+      uncounted_goals:
+        example: 0
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalReminderResponseDTO:
+    properties:
+      currency:
+        example: IDR
+        type: string
+      goal_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      icon:
+        example: monitor
+        type: string
+      months_behind:
+        example: 2
+        type: integer
+      name:
+        example: New laptop
+        type: string
+      percent:
+        example: 39
+        type: integer
+      saved:
+        example: 12400000
+        type: integer
+      status:
+        example: behind
+        type: string
+      target_amount:
+        example: 32000000
+        type: integer
+      target_date:
+        example: "2027-03-01"
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO:
+    properties:
+      created_at:
+        example: "2026-01-15"
+        type: string
+      currency:
+        example: IDR
+        type: string
+      icon:
+        example: home
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      monthly_pace:
+        example: 6500000
+        type: integer
+      months_behind:
+        example: 11
+        type: integer
+      name:
+        example: House down payment
+        type: string
+      percent:
+        example: 38
+        type: integer
+      projected_month:
+        example: "2029-11-01"
+        type: string
+      remaining:
+        example: 248000000
+        type: integer
+      required_monthly:
+        example: 8857143
+        type: integer
+      saved:
+        example: 152000000
+        type: integer
+      status:
+        example: behind
+        type: string
+      target_amount:
+        example: 400000000
+        type: integer
+      target_date:
+        example: "2028-12-01"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      wallet_name:
+        example: Jenius savings
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportColumnDTO:
+    properties:
+      header:
+        example: Tanggal Transaksi
+        type: string
+      index:
+        example: 0
+        type: integer
+      sample:
+        example: 01/12
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportEntryDTO:
+    properties:
+      amount:
+        example: -25000
+        type: integer
+      category_id:
+        type: string
+      name:
+        example: Kopi Tuku
+        type: string
+      note:
+        example: Imported from a statement
+        type: string
+      occurred_at:
+        example: "2026-09-10T00:00:00+07:00"
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportMappingDTO:
+    properties:
+      amount:
+        example: 3
+        minimum: -1
+        type: integer
+      category:
+        example: -1
+        minimum: -1
+        type: integer
+      credit:
+        example: -1
+        minimum: -1
+        type: integer
+      date:
+        example: 0
+        minimum: -1
+        type: integer
+      debit:
+        example: -1
+        minimum: -1
+        type: integer
+      description:
+        example: 1
+        minimum: -1
+        type: integer
+      direction:
+        example: 4
+        minimum: -1
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportPreviewResponseDTO:
+    properties:
+      balance_stated_at:
+        example: "2026-09-01T09:00:00+07:00"
+        type: string
+      columns:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportColumnDTO'
+        type: array
+      currency:
+        example: IDR
+        type: string
+      direction_unknown:
+        example: false
+        type: boolean
+      mapping:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportMappingDTO'
+      needs_mapping:
+        example: false
+        type: boolean
+      rows:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportRowDTO'
+        type: array
+      skipped_lines:
+        example: 4
+        type: integer
+      wallet_name:
+        example: BCA
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportResultResponseDTO:
+    properties:
+      imported:
+        example: 42
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportRowDTO:
+    properties:
+      amount:
+        example: -25000
+        type: integer
+      category_id:
+        description: 'CategoryID: a guess, null when nothing suggests one.'
+        type: string
+      line:
+        example: 7
+        type: integer
+      match:
+        description: 'Match: what is already on record for the same day and amount.'
+        enum:
+        - ""
+        - transaction
+        - transfer
+        example: transaction
+        type: string
+      match_name:
+        example: Kopi Tuku
+        type: string
+      name:
+        example: KOPI TUKU
+        type: string
+      note:
+        example: Imported from a statement
+        type: string
+      occurred_at:
+        example: "2026-09-10T00:00:00+07:00"
+        type: string
+      type:
+        example: expense
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportTransactionsRequestDTO:
+    properties:
+      rows:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportEntryDTO'
+        minItems: 1
+        type: array
+      wallet_id:
+        type: string
+    required:
+    - rows
+    - wallet_id
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InsightMonthResponseDTO:
+    properties:
+      by_category:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CategorySpendResponseDTO'
+        type: array
+      money_in:
+        example: 18400000
+        type: integer
+      money_out:
+        example: -6958000
+        type: integer
+      start:
+        example: "2026-08-01"
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InsightsResponseDTO:
+    properties:
+      base_currency:
+        example: IDR
+        type: string
+      months:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InsightMonthResponseDTO'
+        type: array
+      streak:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SavingsStreakResponseDTO'
+      upcoming:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpcomingBillsResponseDTO'
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InviteSharedMemberRequestDTO:
+    properties:
+      email:
+        example: sari@example.com
+        maxLength: 255
+        type: string
+    required:
+    - email
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.LoginRequestDTO:
     properties:
       email:
@@ -522,9 +1031,46 @@ definitions:
         maxLength: 72
         minLength: 8
         type: string
+      trusted_device_token:
+        description: 'TrustedDeviceToken: from an earlier "remember this device";
+          lets 2FA be skipped.'
+        maxLength: 128
+        type: string
     required:
     - email
     - password
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.LoginResponseDTO:
+    properties:
+      access_token:
+        example: eyJhbGciOiJIUzI1NiIs...
+        type: string
+      challenge_expires_in:
+        example: 300
+        type: integer
+      challenge_token:
+        description: 'Set when two_factor_required: send it to /auth/2fa/verify with
+          the code.'
+        example: eyJhbGciOiJIUzI1NiIs...
+        type: string
+      expires_in:
+        example: 900
+        type: integer
+      refresh_token:
+        example: eyJhbGciOiJIUzI1NiIs...
+        type: string
+      token_type:
+        example: Bearer
+        type: string
+      trusted_device_expires_at:
+        type: string
+      trusted_device_token:
+        description: 'Set when the user asked to remember this device: keep it and
+          send it on the next login.'
+        type: string
+      two_factor_required:
+        example: false
+        type: boolean
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.MenuAccessResponseDTO:
     properties:
@@ -608,6 +1154,34 @@ definitions:
         example: 108
         type: integer
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.NetWorthPointResponseDTO:
+    properties:
+      assets:
+        example: 43680000
+        type: integer
+      debts:
+        example: -3240000
+        type: integer
+      month:
+        example: 2026-09
+        type: string
+      net:
+        example: 40440000
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.NetWorthResponseDTO:
+    properties:
+      currency:
+        example: IDR
+        type: string
+      points:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.NetWorthPointResponseDTO'
+        type: array
+      uncounted_wallets:
+        example: 1
+        type: integer
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.OptionCategoryResponseDTO:
     properties:
       id:
@@ -618,6 +1192,26 @@ definitions:
         example: expense
         type: string
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.PreviewImportRequestDTO:
+    properties:
+      content:
+        description: 'Content: the CSV file''s text.'
+        maxLength: 2000000
+        type: string
+      mapping:
+        allOf:
+        - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportMappingDTO'
+        description: 'Mapping: leave it out to have the columns recognised.'
+      unsigned_is_income:
+        description: 'UnsignedIsIncome: how to read a file that never says which way
+          money ran.'
+        type: boolean
+      wallet_id:
+        type: string
+    required:
+    - content
+    - wallet_id
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ProfileResponseDTO:
     properties:
       menus:
@@ -626,6 +1220,15 @@ definitions:
         type: array
       user:
         $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UserResponseDTO'
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RecoveryCodesResponseDTO:
+    properties:
+      recovery_codes:
+        example:
+        - ABCDE-FGHJK
+        items:
+          type: string
+        type: array
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RecurringOverviewResponseDTO:
     properties:
@@ -662,6 +1265,9 @@ definitions:
       amount:
         example: 425000
         type: integer
+      auto_record:
+        example: true
+        type: boolean
       category_id:
         example: b0000000-0000-0000-0000-000000000002
         type: string
@@ -706,6 +1312,11 @@ definitions:
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RegisterRequestDTO:
     properties:
+      base_currency:
+        description: 'BaseCurrency: what headline totals are stated in; IDR when left
+          out.'
+        example: IDR
+        type: string
       email:
         example: budi@example.com
         type: string
@@ -723,6 +1334,30 @@ definitions:
     - email
     - full_name
     - password
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RemindersResponseDTO:
+    properties:
+      bills:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.BillReminderResponseDTO'
+        type: array
+      budget_alerts:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.BudgetAlertResponseDTO'
+        type: array
+      budget_currency:
+        example: IDR
+        type: string
+      budget_days_left:
+        example: 4
+        type: integer
+      goals:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalReminderResponseDTO'
+        type: array
+      horizon_days:
+        example: 30
+        type: integer
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ResetPasswordRequestDTO:
     properties:
@@ -809,6 +1444,236 @@ definitions:
         example: 12
         type: integer
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SaveTransferRequestDTO:
+    properties:
+      amount_in:
+        description: 'AmountIn: only needed when the two wallets hold different currencies.'
+        example: 500000
+        type: integer
+      amount_out:
+        example: 500000
+        type: integer
+      from_wallet_id:
+        type: string
+      note:
+        example: Top up
+        type: string
+      occurred_at:
+        example: "2026-09-10T09:00:00+07:00"
+        type: string
+      to_wallet_id:
+        type: string
+    required:
+    - amount_out
+    - from_wallet_id
+    - occurred_at
+    - to_wallet_id
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SavingsMonthResponseDTO:
+    properties:
+      money_in:
+        example: 18500000
+        type: integer
+      money_out:
+        example: -11200000
+        type: integer
+      start:
+        example: "2026-08-01"
+        type: string
+      state:
+        example: kept
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SavingsStreakResponseDTO:
+    properties:
+      length:
+        example: 7
+        type: integer
+      months:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SavingsMonthResponseDTO'
+        type: array
+      percent:
+        example: 30
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetResponseDTO:
+    properties:
+      active_members:
+        example: 2
+        type: integer
+      balance:
+        description: 'Balance: contributed minus spent this month; negative when the
+          pot is overspent.'
+        example: 1760000
+        type: integer
+      categories:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedCategoryResponseDTO'
+        type: array
+      contributed:
+        example: 9000000
+        type: integer
+      currency:
+        example: IDR
+        type: string
+      former_contributed:
+        example: 0
+        type: integer
+      former_spent:
+        description: 'FormerSpent / FormerContributed: recorded this month by people
+          no longer on the budget.'
+        example: 0
+        type: integer
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      limit:
+        example: 9000000
+        type: integer
+      members:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedMemberResponseDTO'
+        type: array
+      month:
+        description: 'Month: the first day of the month every figure is summed over.'
+        example: "2026-08-01"
+        type: string
+      name:
+        example: Household
+        type: string
+      role:
+        example: owner
+        type: string
+      spent:
+        example: 7240000
+        type: integer
+      used_percent:
+        example: 80
+        type: integer
+      viewer_member_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetSummaryDTO:
+    properties:
+      active_members:
+        example: 2
+        type: integer
+      currency:
+        example: IDR
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      name:
+        example: Household
+        type: string
+      role:
+        example: owner
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedCategoryResponseDTO:
+    properties:
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      monthly_limit:
+        example: 2500000
+        type: integer
+      name:
+        example: Groceries
+        type: string
+      spent:
+        example: 1640000
+        type: integer
+      used_percent:
+        example: 65
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedEntryResponseDTO:
+    properties:
+      amount:
+        example: 350000
+        type: integer
+      can_delete:
+        example: true
+        type: boolean
+      category_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      category_name:
+        example: Groceries
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      kind:
+        example: expense
+        type: string
+      member_name:
+        example: Sari Puspita
+        type: string
+      note:
+        example: Weekly groceries
+        type: string
+      occurred_on:
+        example: "2026-08-25"
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedInviteResponseDTO:
+    properties:
+      budget_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      budget_name:
+        example: Household
+        type: string
+      currency:
+        example: IDR
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      invited_at:
+        example: "2026-08-20"
+        type: string
+      owner_name:
+        example: Rangga Aditama
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedMemberResponseDTO:
+    properties:
+      contributed:
+        example: 4000000
+        type: integer
+      email:
+        example: sari@example.com
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      is_you:
+        example: false
+        type: boolean
+      name:
+        example: Sari Puspita
+        type: string
+      role:
+        example: member
+        type: string
+      since:
+        description: 'Since: when the invitation was taken up; the invitation''s own
+          date while it is open.'
+        example: "2026-08-01"
+        type: string
+      spent:
+        example: 2890000
+        type: integer
+      status:
+        example: active
+        type: string
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TokenResponseDTO:
     properties:
       access_token:
@@ -879,6 +1744,11 @@ definitions:
         type: integer
       previous:
         $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransactionPeriodResponseDTO'
+      transfer_net:
+        description: 'TransferNet: what this month''s transfers did to the counted
+          base-currency wallets.'
+        example: 0
+        type: integer
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransactionPeriodResponseDTO:
     properties:
@@ -975,6 +1845,122 @@ definitions:
         example: monthly
         type: string
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransferResponseDTO:
+    properties:
+      amount_in:
+        example: 500000
+        type: integer
+      amount_out:
+        example: 500000
+        type: integer
+      currency_in:
+        example: IDR
+        type: string
+      currency_out:
+        example: IDR
+        type: string
+      from_wallet_id:
+        type: string
+      from_wallet_name:
+        example: BCA
+        type: string
+      id:
+        type: string
+      note:
+        example: Top up
+        type: string
+      occurred_at:
+        example: "2026-09-10T09:00:00+07:00"
+        type: string
+      to_wallet_id:
+        type: string
+      to_wallet_name:
+        example: GoPay
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorCodeRequestDTO:
+    properties:
+      code:
+        example: "123456"
+        maxLength: 32
+        type: string
+    required:
+    - code
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorConfirmRequestDTO:
+    properties:
+      code:
+        example: "123456"
+        maxLength: 32
+        type: string
+      password:
+        example: Rahasia123!
+        maxLength: 72
+        type: string
+    required:
+    - code
+    - password
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorPasswordRequestDTO:
+    properties:
+      password:
+        example: Rahasia123!
+        maxLength: 72
+        type: string
+    required:
+    - password
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorSetupResponseDTO:
+    properties:
+      otpauth_uri:
+        example: otpauth://totp/Ledgerline:budi@example.com?secret=...
+        type: string
+      secret:
+        example: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorStatusResponseDTO:
+    properties:
+      enabled:
+        example: true
+        type: boolean
+      enabled_at:
+        type: string
+      recovery_codes_remaining:
+        example: 10
+        type: integer
+      trusted_devices:
+        example: 1
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpcomingBillResponseDTO:
+    properties:
+      amount:
+        example: 425000
+        type: integer
+      due_date:
+        example: "2026-09-01"
+        type: string
+      name:
+        example: Biznet Home
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpcomingBillsResponseDTO:
+    properties:
+      days:
+        example: 14
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpcomingBillResponseDTO'
+        type: array
+      total:
+        example: 5345000
+        type: integer
+      uncounted:
+        example: 0
+        type: integer
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateBudgetRequestDTO:
     properties:
       alert_threshold_percent:
@@ -1011,11 +1997,50 @@ definitions:
       type:
         type: string
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateGoalRequestDTO:
+    properties:
+      clear_target_date:
+        description: 'ClearTargetDate: drops the date; an absent target_date means
+          "unchanged".'
+        example: false
+        type: boolean
+      icon:
+        example: home
+        maxLength: 50
+        type: string
+      name:
+        example: House down payment
+        maxLength: 100
+        type: string
+      target_amount:
+        example: 400000000
+        type: integer
+      target_date:
+        example: "2028-12-01"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateProfileRequestDTO:
+    properties:
+      base_currency:
+        example: IDR
+        type: string
+      full_name:
+        example: Budi Santoso
+        maxLength: 100
+        minLength: 3
+        type: string
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateRecurringRequestDTO:
     properties:
       amount:
         example: 425000
         type: integer
+      auto_record:
+        example: true
+        type: boolean
       category_id:
         example: b0000000-0000-0000-0000-000000000002
         type: string
@@ -1055,6 +2080,23 @@ definitions:
         items:
           $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateRoleMenuPermissionRequestDTO'
         type: array
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateSharedBudgetRequestDTO:
+    properties:
+      name:
+        example: Household
+        maxLength: 100
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateSharedCategoryRequestDTO:
+    properties:
+      monthly_limit:
+        example: 2500000
+        type: integer
+      name:
+        example: Groceries
+        maxLength: 100
+        type: string
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateTransactionRequestDTO:
     properties:
@@ -1134,6 +2176,9 @@ definitions:
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UserResponseDTO:
     properties:
+      base_currency:
+        example: IDR
+        type: string
       created_at:
         example: "2026-01-02T15:04:05Z"
         type: string
@@ -1148,6 +2193,9 @@ definitions:
         type: string
       id:
         example: 6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b
+        type: string
+      password_changed_at:
+        example: "2026-01-02T15:04:05Z"
         type: string
       role:
         example: User
@@ -1176,6 +2224,23 @@ definitions:
     required:
     - email
     - otp
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.VerifyTwoFactorRequestDTO:
+    properties:
+      challenge_token:
+        type: string
+      code:
+        description: 'Code: the 6-digit authenticator code, or a recovery code such
+          as ABCDE-FGHJK.'
+        example: "123456"
+        maxLength: 32
+        type: string
+      remember_device:
+        example: true
+        type: boolean
+    required:
+    - challenge_token
+    - code
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.WalletOptionResponseDTO:
     properties:
@@ -1470,6 +2535,275 @@ paths:
       summary: Audit log overview
       tags:
       - audit-logs
+  /auth/2fa:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorStatusResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Two-factor status of the signed-in account
+      tags:
+      - auth
+  /auth/2fa/disable:
+    post:
+      consumes:
+      - application/json
+      description: Needs the password and a current code; also drops recovery codes
+        and trusted devices
+      parameters:
+      - description: Password + code
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorConfirmRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Turn two-factor authentication off
+      tags:
+      - auth
+  /auth/2fa/enable:
+    post:
+      consumes:
+      - application/json
+      description: Proves the secret from /auth/2fa/setup and returns ten recovery
+        codes, shown only this once
+      parameters:
+      - description: Code from the authenticator app
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorCodeRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RecoveryCodesResponseDTO'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Turn two-factor authentication on
+      tags:
+      - auth
+  /auth/2fa/recovery-codes:
+    post:
+      consumes:
+      - application/json
+      description: Every earlier recovery code stops working
+      parameters:
+      - description: Password + code
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorConfirmRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RecoveryCodesResponseDTO'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Replace the recovery codes
+      tags:
+      - auth
+  /auth/2fa/setup:
+    post:
+      consumes:
+      - application/json
+      description: Confirms the password and returns a new secret to scan; 2FA is
+        not on until /auth/2fa/enable
+      parameters:
+      - description: Current password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorPasswordRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TwoFactorSetupResponseDTO'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Start two-factor setup
+      tags:
+      - auth
+  /auth/2fa/trusted-devices:
+    delete:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Forget every remembered device
+      tags:
+      - auth
+  /auth/2fa/verify:
+    post:
+      consumes:
+      - application/json
+      description: Trades the login challenge plus an authenticator or recovery code
+        for the token pair
+      parameters:
+      - description: Challenge + code
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.VerifyTwoFactorRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.LoginResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      summary: Complete a sign-in with the second factor
+      tags:
+      - auth
+  /auth/change-password:
+    post:
+      consumes:
+      - application/json
+      description: Asks for the current one. Every other session ends at its next
+        refresh; use the returned pair for this one.
+      parameters:
+      - description: Current and new password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ChangePasswordRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TokenResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Change your own password
+      tags:
+      - auth
   /auth/forgot-password:
     post:
       consumes:
@@ -1505,7 +2839,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Exchanges email and password for an access + refresh token
+      description: |-
+        Exchanges email and password for an access + refresh token. When the account has
+        two-factor authentication on, answers two_factor_required with a challenge_token instead.
       parameters:
       - description: Login credentials
         in: body
@@ -1523,7 +2859,7 @@ paths:
             - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TokenResponseDTO'
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.LoginResponseDTO'
               type: object
         "401":
           description: Unauthorized
@@ -1557,6 +2893,47 @@ paths:
       security:
       - BearerAuth: []
       summary: Profile of the currently logged-in user
+      tags:
+      - auth
+    patch:
+      consumes:
+      - application/json
+      description: Name and base currency. Changing the currency converts nothing;
+        it picks which one totals are stated in.
+      parameters:
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateProfileRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UserResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Update your own profile
       tags:
       - auth
   /auth/refresh:
@@ -2095,6 +3472,352 @@ paths:
       summary: Category options for one screen
       tags:
       - categories
+  /goals:
+    get:
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: List goals owned by the logged-in user, with their progress
+      tags:
+      - goals
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Goal data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateGoalRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Create a goal
+      tags:
+      - goals
+  /goals/{id}:
+    delete:
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Delete a goal
+      tags:
+      - goals
+    get:
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Goal detail
+      tags:
+      - goals
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateGoalRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Update a goal
+      tags:
+      - goals
+  /goals/{id}/contributions:
+    get:
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalContributionResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Every contribution to a goal, newest first
+      tags:
+      - goals
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Contribution
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateContributionRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Put money aside for a goal, or take it back out with a negative amount
+      tags:
+      - goals
+  /goals/{id}/contributions/{contributionId}:
+    delete:
+      parameters:
+      - description: Goal ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Contribution ID (UUID)
+        in: path
+        name: contributionId
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Take back a contribution recorded by mistake
+      tags:
+      - goals
+  /goals/overview:
+    get:
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalOverviewResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Goal totals and the savings streak
+      tags:
+      - goals
   /health:
     get:
       produces:
@@ -2124,6 +3847,39 @@ paths:
       summary: Readiness probe
       tags:
       - health
+  /insights:
+    get:
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InsightsResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Six months of spending by category, the savings streak, and what the
+        schedule takes soon
+      tags:
+      - insights
   /recurring:
     get:
       produces:
@@ -2364,6 +4120,38 @@ paths:
       summary: 'Recurring summary: monthly commitment and what is due soon'
       tags:
       - recurring
+  /reminders:
+    get:
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.RemindersResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Bills coming due, budgets past their alert, and goals reached or slipping
+      tags:
+      - reminders
   /roles:
     get:
       parameters:
@@ -2553,10 +4341,621 @@ paths:
       summary: Update role data
       tags:
       - roles
+  /shared-budgets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetSummaryDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Shared budgets the logged-in user is a member of
+      tags:
+      - shared-budgets
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Shared budget
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedBudgetRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Start a shared budget; the caller becomes its owner
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}:
+    delete:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Delete a shared budget for every member (owner only)
+      tags:
+      - shared-budgets
+    get:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: A shared budget with this month's figures, its categories and its members
+      tags:
+      - shared-budgets
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateSharedBudgetRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Rename a shared budget (owner only)
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/categories:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedCategoryRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedCategoryResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Add a category with its monthly limit (owner only)
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/categories/{categoryId}:
+    delete:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category ID (UUID)
+        in: path
+        name: categoryId
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Remove a category with no spending this month (owner only)
+      tags:
+      - shared-budgets
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Category ID (UUID)
+        in: path
+        name: categoryId
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateSharedCategoryRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedCategoryResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Rename a category or change its limit (owner only)
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/entries:
+    get:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedEntryResponseDTO'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: This month's entries, newest first
+      tags:
+      - shared-budgets
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Entry
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateSharedEntryRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedEntryResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Record money put into the pot, or spent from it under a category
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/entries/{entryId}:
+    delete:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Entry ID (UUID)
+        in: path
+        name: entryId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Take back an entry (its author, or the owner)
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/leave:
+    post:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Leave a shared budget; what you recorded stays on it
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/members:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Invitation
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.InviteSharedMemberRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedMemberResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Invite somebody by email (owner only); they accept it once signed in
+      tags:
+      - shared-budgets
+  /shared-budgets/{id}/members/{memberId}:
+    delete:
+      parameters:
+      - description: Shared budget ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Member ID (UUID)
+        in: path
+        name: memberId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Remove a member or withdraw an invitation (owner only)
+      tags:
+      - shared-budgets
+  /shared-budgets/invites:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedInviteResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Open invitations addressed to the logged-in user's email
+      tags:
+      - shared-budgets
+  /shared-budgets/invites/{inviteId}/accept:
+    post:
+      parameters:
+      - description: Invitation ID (UUID)
+        in: path
+        name: inviteId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SharedBudgetSummaryDTO'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Accept an invitation
+      tags:
+      - shared-budgets
+  /shared-budgets/invites/{inviteId}/decline:
+    post:
+      parameters:
+      - description: Invitation ID (UUID)
+        in: path
+        name: inviteId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Decline an invitation
+      tags:
+      - shared-budgets
   /transactions:
     get:
       parameters:
-      - description: Search by transaction name
+      - description: Search by transaction name or note
         in: query
         name: search
         type: string
@@ -2755,6 +5154,169 @@ paths:
       summary: Update a transaction
       tags:
       - transactions
+  /transactions/export:
+    get:
+      description: Takes the list's own filters, so the file matches the screen.
+      parameters:
+      - default: csv
+        description: File format
+        enum:
+        - csv
+        - xlsx
+        - pdf
+        in: query
+        name: format
+        type: string
+      - description: Search by transaction name or note
+        in: query
+        name: search
+        type: string
+      - description: Filter by category ID (UUID)
+        in: query
+        name: category
+        type: string
+      - description: Filter by wallet ID (UUID)
+        in: query
+        name: wallet
+        type: string
+      - description: 'Filter by type: income or expense'
+        enum:
+        - income
+        - expense
+        in: query
+        name: type
+        type: string
+      - description: Filter occurred_at from (RFC3339)
+        in: query
+        name: occurred_from
+        type: string
+      - description: Filter occurred_at to (RFC3339)
+        in: query
+        name: occurred_to
+        type: string
+      produces:
+      - text/csv
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/pdf
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Download transactions as CSV, Excel or PDF
+      tags:
+      - transactions
+  /transactions/frequent:
+    get:
+      description: The latest entry of each name, wallet and category recorded at
+        least twice in 90 days, most used first.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransactionResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: What you keep recording, to start a new entry from
+      tags:
+      - transactions
+  /transactions/import:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Wallet and rows
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportTransactionsRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportResultResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Save the rows picked from a statement, all of them or none
+      tags:
+      - transactions
+  /transactions/import/preview:
+    post:
+      consumes:
+      - application/json
+      description: Recognises the columns, guesses a category per row, and marks rows
+        that look already recorded.
+      parameters:
+      - description: Wallet and file
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.PreviewImportRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.ImportPreviewResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Read a bank statement CSV without saving anything
+      tags:
+      - transactions
   /transactions/overview:
     get:
       parameters:
@@ -2822,6 +5384,179 @@ paths:
       summary: Money in and out per period, for the dashboard's bar chart
       tags:
       - transactions
+  /transfers:
+    get:
+      parameters:
+      - default: 1
+        description: Page
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Either side of the transfer (wallet UUID)
+        in: query
+        name: wallet
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransferResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Transfers between the logged-in user's wallets, newest first
+      tags:
+      - transfers
+    post:
+      consumes:
+      - application/json
+      description: 'Neither income nor expense: both running balances move and no
+        report counts it.'
+      parameters:
+      - description: Transfer data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SaveTransferRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransferResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Move money between two wallets
+      tags:
+      - transfers
+  /transfers/{id}:
+    delete:
+      parameters:
+      - description: Transfer ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Delete a transfer
+      tags:
+      - transfers
+    get:
+      parameters:
+      - description: Transfer ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransferResponseDTO'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Transfer detail
+      tags:
+      - transfers
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Transfer ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The whole transfer
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.SaveTransferRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.TransferResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Correct a transfer
+      tags:
+      - transfers
   /users:
     get:
       parameters:
@@ -3145,6 +5880,32 @@ paths:
       security:
       - BearerAuth: []
       summary: Update a wallet
+      tags:
+      - wallets
+  /wallets/net-worth:
+    get:
+      description: Up to 12 months in the base currency, oldest first, the running
+        month last. Worked back from the current balances through the recorded transactions
+        and transfers; wallets in other currencies are only counted.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.NetWorthResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Net worth at each month's end
       tags:
       - wallets
   /wallets/options:

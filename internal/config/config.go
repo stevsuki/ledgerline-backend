@@ -10,13 +10,15 @@ import (
 )
 
 type Config struct {
-	App      App
-	HTTP     HTTP
-	Database Database
-	JWT      JWT
-	SMTP     SMTP
-	OTP      OTP
-	Log      Log
+	App       App
+	HTTP      HTTP
+	Database  Database
+	JWT       JWT
+	SMTP      SMTP
+	OTP       OTP
+	TwoFactor TwoFactor
+	Recurring Recurring
+	Log       Log
 }
 
 type App struct {
@@ -72,6 +74,31 @@ type JWT struct {
 type OTP struct {
 	Length int           `env:"OTP_LENGTH" envDefault:"6"`
 	TTL    time.Duration `env:"OTP_TTL" envDefault:"10m"`
+}
+
+type Recurring struct {
+	// AutoInterval: how often automatic payments that have fallen due are looked for.
+	AutoInterval time.Duration `env:"RECURRING_AUTO_INTERVAL" envDefault:"5m"`
+}
+
+type TwoFactor struct {
+	// Issuer: the account name authenticator apps show.
+	Issuer string `env:"TWO_FACTOR_ISSUER" envDefault:"Ledgerline"`
+	// EncryptionKey: encrypts TOTP secrets at rest. Empty derives one from JWT_SECRET;
+	// set it in production so rotating the JWT secret does not void every enrolment.
+	EncryptionKey string `env:"TWO_FACTOR_ENCRYPTION_KEY"`
+	// ChallengeTTL: how long the user has to type the code after the password.
+	ChallengeTTL time.Duration `env:"TWO_FACTOR_CHALLENGE_TTL" envDefault:"5m"`
+	// TrustedDeviceTTL: how long "remember this device" skips the second step.
+	TrustedDeviceTTL time.Duration `env:"TWO_FACTOR_TRUSTED_DEVICE_TTL" envDefault:"720h"`
+}
+
+// Key returns the encryption key, falling back to one derived from the JWT secret.
+func (t TwoFactor) Key(jwtSecret string) string {
+	if t.EncryptionKey != "" {
+		return t.EncryptionKey
+	}
+	return "ledgerline-2fa:" + jwtSecret
 }
 
 type SMTP struct {

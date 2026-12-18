@@ -153,6 +153,36 @@ func NewWalletOverviewResponseDTO(o domain.WalletOverview) WalletOverviewRespons
 	}
 }
 
+type NetWorthPointResponseDTO struct {
+	Month  string `json:"month" example:"2026-09"`
+	Assets int64  `json:"assets" example:"43680000"`
+	Debts  int64  `json:"debts" example:"-3240000"`
+	Net    int64  `json:"net" example:"40440000"`
+}
+
+type NetWorthResponseDTO struct {
+	Currency         string                     `json:"currency" example:"IDR" enum:"IDR,USD,SGD"`
+	Points           []NetWorthPointResponseDTO `json:"points"`
+	UncountedWallets int                        `json:"uncounted_wallets" example:"1"`
+}
+
+func NewNetWorthResponseDTO(n domain.NetWorth) NetWorthResponseDTO {
+	points := make([]NetWorthPointResponseDTO, 0, len(n.Points))
+	for _, point := range n.Points {
+		points = append(points, NetWorthPointResponseDTO{
+			Month:  point.MonthStart.Format(monthLayout),
+			Assets: point.Assets,
+			Debts:  point.Debts,
+			Net:    point.Net,
+		})
+	}
+	return NetWorthResponseDTO{
+		Currency:         string(n.Currency),
+		Points:           points,
+		UncountedWallets: n.UncountedWallets,
+	}
+}
+
 // WalletOptionResponseDTO: id and name only, for the wallet filter dropdown.
 type WalletOptionResponseDTO struct {
 	ID       uuid.UUID `json:"id"`

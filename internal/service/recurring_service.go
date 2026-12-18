@@ -11,7 +11,13 @@ import (
 	"github.com/stevensuki/ledgerline-backend/internal/domain"
 )
 
-const defaultRecurringNote = "Recurring payment"
+const (
+	defaultRecurringNote = "Recurring payment"
+	autoRecurringNote    = "Recorded automatically"
+
+	// autoRecordHour: the hour a payment missed while the server was down is dated at.
+	autoRecordHour = 9
+)
 
 type RecurringService struct {
 	recurringRepo      domain.RecurringRepository
@@ -20,6 +26,8 @@ type RecurringService struct {
 	transactionService domain.TransactionService
 	txManager          domain.TxManager
 	auditLogRepo       domain.AuditLogRepository
+	currencies         domain.BaseCurrencyReader
+	now                func() time.Time
 }
 
 func NewRecurringService(
@@ -29,6 +37,7 @@ func NewRecurringService(
 	transactionService domain.TransactionService,
 	txManager domain.TxManager,
 	auditLogRepo domain.AuditLogRepository,
+	currencies domain.BaseCurrencyReader,
 ) domain.RecurringService {
 	return &RecurringService{
 		recurringRepo:      recurringRepo,
@@ -37,6 +46,8 @@ func NewRecurringService(
 		transactionService: transactionService,
 		txManager:          txManager,
 		auditLogRepo:       auditLogRepo,
+		currencies:         currencies,
+		now:                time.Now,
 	}
 }
 
@@ -81,9 +92,19 @@ func (s *RecurringService) Create(ctx context.Context, userID uuid.UUID, input d
 		NextDueDate: dateOnly(input.NextDueDate),
 		AnchorDay:   input.NextDueDate.Day(),
 		IsPaused:    input.IsPaused,
+		AutoRecord:  input.AutoRecord,
+	}
+	if err := s.checkAutoStart(recurring); err != nil {
+		return nil, err
 	}
 
-	if err := s.recurringRepo.Create(ctx, recurring); err != nil {
+	err = s.txManager.Do(ctx, func(ctx context.Context) error {
+		if err := s.recurringRepo.Create(ctx, recurring); err != nil {
+			return err
+		}
+		return s.recordIfDue(ctx, recurring)
+	})
+	if err != nil {
 		return nil, err
 	}
 
@@ -101,6 +122,8 @@ func (s *RecurringService) Update(ctx context.Context, userID, id uuid.UUID, inp
 	if err != nil {
 		return nil, err
 	}
+
+	before := *recurring
 
 	if input.WalletID != nil {
 		wallet, err := s.checkWallet(ctx, userID, *input.WalletID)
@@ -135,12 +158,28 @@ func (s *RecurringService) Update(ctx context.Context, userID, id uuid.UUID, inp
 	if input.IsPaused != nil {
 		recurring.IsPaused = *input.IsPaused
 	}
+	if input.AutoRecord != nil {
+		recurring.AutoRecord = *input.AutoRecord
+	}
 
 	if err := checkRecurring(recurring.Name, recurring.Amount, recurring.Frequency, recurring.NextDueDate); err != nil {
 		return nil, err
 	}
 
-	if err := s.recurringRepo.Update(ctx, recurring); err != nil {
+	// One already running may be catching up; only a new start or a new date is checked.
+	if !before.RunsItself() || !before.NextDueDate.Equal(recurring.NextDueDate) {
+		if err := s.checkAutoStart(recurring); err != nil {
+			return nil, err
+		}
+	}
+
+	err = s.txManager.Do(ctx, func(ctx context.Context) error {
+		if err := s.recurringRepo.Update(ctx, recurring); err != nil {
+			return err
+		}
+		return s.recordIfDue(ctx, recurring)
+	})
+	if err != nil {
 		return nil, err
 	}
 
@@ -171,7 +210,11 @@ func (s *RecurringService) Overview(ctx context.Context, userID uuid.UUID, today
 	if err != nil {
 		return domain.RecurringOverview{}, err
 	}
-	return recurringOverviewOf(items, today), nil
+	base, err := s.currencies.BaseCurrency(ctx, userID)
+	if err != nil {
+		return domain.RecurringOverview{}, err
+	}
+	return recurringOverviewOf(items, base, today), nil
 }
 
 // Confirm records the payment and moves the schedule on, as one unit.
@@ -192,7 +235,7 @@ func (s *RecurringService) Confirm(ctx context.Context, userID, id uuid.UUID, in
 		return nil, domain.InvalidInput(domain.CodeRecurringInvalidAmount, "amount must be greater than 0").WithField("amount")
 	}
 
-	occurredAt := time.Now()
+	occurredAt := s.now()
 	if input.OccurredAt != nil {
 		occurredAt = *input.OccurredAt
 	}
@@ -203,28 +246,105 @@ func (s *RecurringService) Confirm(ctx context.Context, userID, id uuid.UUID, in
 	}
 
 	err = s.txManager.Do(ctx, func(ctx context.Context) error {
-		_, err := s.transactionService.Create(ctx, userID, domain.CreateTransactionInput{
-			CategoryID: recurring.CategoryID,
-			WalletID:   recurring.WalletID,
-			Name:       recurring.Name,
-			Note:       note,
-			Type:       domain.TransactionTypeExpense,
-			Amount:     -amount,
-			Currency:   recurring.Currency,
-			OccurredAt: occurredAt,
-		})
-		if err != nil {
+		if err := s.recurringRepo.Lock(ctx, id, userID); err != nil {
 			return err
 		}
-
-		recurring.NextDueDate = recurring.Frequency.Next(recurring.NextDueDate, recurring.AnchorDay)
-		return s.recurringRepo.Update(ctx, recurring)
+		return s.record(ctx, recurring, amount, note, occurredAt)
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	return s.recurringRepo.GetByID(ctx, id, userID)
+}
+
+// RecordDue: one item that cannot be recorded must not hold up the rest, so each is
+// its own transaction, and the errors come back joined. What failed stays due.
+func (s *RecurringService) RecordDue(ctx context.Context, now time.Time) (int, error) {
+	refs, err := s.recurringRepo.ListAutoDue(ctx, homeDay(now))
+	if err != nil {
+		return 0, err
+	}
+
+	recorded := 0
+	var failures []error
+	for _, ref := range refs {
+		count, err := s.catchUp(ctx, ref, now)
+		recorded += count
+		if err != nil {
+			failures = append(failures, fmt.Errorf("recurring %s: %w", ref.ID, err))
+		}
+	}
+	return recorded, errors.Join(failures...)
+}
+
+// catchUp records one item until it is no longer due: more than once only after downtime.
+func (s *RecurringService) catchUp(ctx context.Context, ref domain.RecurringRef, now time.Time) (int, error) {
+	count := 0
+	for isDue := true; isDue; {
+		err := s.txManager.Do(ctx, func(ctx context.Context) error {
+			if err := s.recurringRepo.Lock(ctx, ref.ID, ref.UserID); err != nil {
+				return err
+			}
+			// Read again under the lock: a hand or another server may have got here first.
+			recurring, err := s.recurringRepo.GetByID(ctx, ref.ID, ref.UserID)
+			if err != nil {
+				return err
+			}
+			isDue = recurring.RunsItself() && !recurring.NextDueDate.After(homeDay(now))
+			if !isDue {
+				return nil
+			}
+			return s.record(ctx, recurring, recurring.Amount, autoRecurringNote, autoOccurredAt(recurring.NextDueDate, now))
+		})
+		if err != nil {
+			return count, err
+		}
+		if isDue {
+			count++
+		}
+	}
+	return count, nil
+}
+
+// recordIfDue: an item saved as automatic and due today is recorded with the save.
+func (s *RecurringService) recordIfDue(ctx context.Context, recurring *domain.Recurring) error {
+	now := s.now()
+	if !recurring.RunsItself() || !recurring.NextDueDate.Equal(homeDay(now)) {
+		return nil
+	}
+	return s.record(ctx, recurring, recurring.Amount, autoRecurringNote, now)
+}
+
+// record writes the payment and moves the schedule on; the caller holds the transaction.
+func (s *RecurringService) record(
+	ctx context.Context, recurring *domain.Recurring, amount int64, note string, occurredAt time.Time,
+) error {
+	_, err := s.transactionService.Create(ctx, recurring.UserID, domain.CreateTransactionInput{
+		CategoryID: recurring.CategoryID,
+		WalletID:   recurring.WalletID,
+		Name:       recurring.Name,
+		Note:       note,
+		Type:       domain.TransactionTypeExpense,
+		Amount:     -amount,
+		Currency:   recurring.Currency,
+		OccurredAt: occurredAt,
+	})
+	if err != nil {
+		return err
+	}
+
+	recurring.NextDueDate = recurring.Frequency.Next(recurring.NextDueDate, recurring.AnchorDay)
+	return s.recurringRepo.Update(ctx, recurring)
+}
+
+// checkAutoStart: switching on an overdue item would write its whole backlog unasked.
+func (s *RecurringService) checkAutoStart(recurring *domain.Recurring) error {
+	if recurring.RunsItself() && recurring.NextDueDate.Before(homeDay(s.now())) {
+		return domain.InvalidInput(domain.CodeRecurringAutoOverdue,
+			"an automatic item must next fall due today or later").WithField("next_due_date")
+	}
+	return nil
 }
 
 func (s *RecurringService) checkWallet(ctx context.Context, userID, walletID uuid.UUID) (*domain.Wallet, error) {
@@ -280,12 +400,25 @@ func recurringRecordOf(recurring *domain.Recurring) domain.RecordDetail {
 	return detail
 }
 
+// homeDay: the calendar day the ledger is on, as a date.
+func homeDay(now time.Time) time.Time {
+	return dateOnly(now.In(domain.HomeLocation))
+}
+
+// autoOccurredAt: now for a payment due today, and its own day for one being caught up.
+func autoOccurredAt(due, now time.Time) time.Time {
+	if due.Equal(homeDay(now)) {
+		return now
+	}
+	return time.Date(due.Year(), due.Month(), due.Day(), autoRecordHour, 0, 0, 0, domain.HomeLocation)
+}
+
 func dateOnly(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func recurringOverviewOf(items []domain.Recurring, today time.Time) domain.RecurringOverview {
-	overview := domain.RecurringOverview{Currency: domain.BaseCurrency}
+func recurringOverviewOf(items []domain.Recurring, base domain.Currency, today time.Time) domain.RecurringOverview {
+	overview := domain.RecurringOverview{Currency: base}
 	today = dateOnly(today)
 	dueSoonUntil := today.AddDate(0, 0, domain.RecurringDueSoonDays)
 
@@ -299,7 +432,7 @@ func recurringOverviewOf(items []domain.Recurring, today time.Time) domain.Recur
 		if item.NextDueDate.Before(today) {
 			overview.OverdueCount++
 		}
-		if item.Currency != domain.BaseCurrency {
+		if item.Currency != base {
 			overview.UncountedItems++
 			continue
 		}

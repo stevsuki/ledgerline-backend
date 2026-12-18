@@ -27,6 +27,7 @@ func (r *passwordResetTokenRepository) GetByUserID(ctx context.Context, userID u
 
 	return row.ToDomain(), nil
 }
+
 func (r *passwordResetTokenRepository) Create(ctx context.Context, token *domain.PasswordResetToken) error {
 	row := model.PasswordResetTokenFromDomain(token)
 	if err := dbFrom(ctx, r.db).Create(&row).Error; err != nil {

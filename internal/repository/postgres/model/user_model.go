@@ -18,6 +18,7 @@ type UserModel struct {
 	RoleID              uuid.UUID `gorm:"type:uuid;not null"`
 	RoleName            string    `gorm:"->;column:role_name"`
 	Status              string    `gorm:"size:20;not null;default:enabled"`
+	BaseCurrency        string    `gorm:"size:3;not null;default:IDR"`
 	PasswordChangedAt   time.Time `gorm:"default:now()"`
 	FailedLoginAttempts int       `gorm:"not null;default:0"`
 	LockedUntil         *time.Time
@@ -40,6 +41,7 @@ func (m UserModel) ToDomain() *domain.User {
 		RoleID:              m.RoleID,
 		RoleName:            m.RoleName,
 		Status:              domain.Status(m.Status),
+		BaseCurrency:        domain.Currency(m.BaseCurrency),
 		PasswordChangedAt:   m.PasswordChangedAt,
 		FailedLoginAttempts: m.FailedLoginAttempts,
 		LockedUntil:         m.LockedUntil,
@@ -59,6 +61,7 @@ func UserFromDomain(u *domain.User) UserModel {
 		PasswordHash:      u.PasswordHash,
 		RoleID:            u.RoleID,
 		Status:            string(u.Status),
+		BaseCurrency:      string(u.BaseCurrency),
 		PasswordChangedAt: u.PasswordChangedAt,
 		CreatedAt:         u.CreatedAt,
 		UpdatedAt:         u.UpdatedAt,

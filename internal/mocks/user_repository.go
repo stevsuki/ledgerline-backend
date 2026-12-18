@@ -17,6 +17,11 @@ type UserRepository struct {
 
 var _ domain.UserRepository = (*UserRepository)(nil)
 
+func (m *UserRepository) BaseCurrency(ctx context.Context, userID uuid.UUID) (domain.Currency, error) {
+	args := m.Called(ctx, userID)
+	return args.Get(0).(domain.Currency), args.Error(1)
+}
+
 func (m *UserRepository) List(ctx context.Context, filter domain.UserFilter) ([]domain.User, int, error) {
 	args := m.Called(ctx, filter)
 	if args.Get(0) == nil {

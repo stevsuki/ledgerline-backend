@@ -19,7 +19,7 @@ func usage(name string, limit, spent int64, threshold int, isFixed bool) domain.
 		BudgetID:              uuid.New(),
 		CategoryID:            uuid.New(),
 		CategoryName:          name,
-		Currency:              domain.BaseCurrency,
+		Currency:              domain.DefaultBaseCurrency,
 		MonthlyLimit:          limit,
 		Spent:                 spent,
 		AlertThresholdPercent: threshold,
@@ -38,9 +38,9 @@ func TestBudgetOverviewOf(t *testing.T) {
 		usage("Transport", 1_000_000, 1_200_000, 80, false),
 	}
 
-	overview := budgetOverviewOf(usages, now)
+	overview := budgetOverviewOf(usages, domain.DefaultBaseCurrency, now)
 
-	assert.Equal(t, domain.BaseCurrency, overview.Currency)
+	assert.Equal(t, domain.DefaultBaseCurrency, overview.Currency)
 	assert.Equal(t, int64(10_000_000), overview.TotalAllocated)
 	assert.Equal(t, int64(9_900_000), overview.TotalSpent)
 	assert.Equal(t, int64(100_000), overview.TotalLeft)
@@ -60,7 +60,7 @@ func TestBudgetOverviewOf_SharesAlwaysCloseOn100(t *testing.T) {
 		usage("C", 1_000_000, 0, 80, false),
 	}
 
-	shares := budgetOverviewOf(usages, time.Now()).Shares
+	shares := budgetOverviewOf(usages, domain.DefaultBaseCurrency, time.Now()).Shares
 	require.Len(t, shares, 3)
 
 	total := 0
@@ -94,7 +94,7 @@ func TestBudgetAttention(t *testing.T) {
 func TestBudgetOverviewOf_NoBudgets(t *testing.T) {
 	t.Parallel()
 
-	overview := budgetOverviewOf(nil, time.Now())
+	overview := budgetOverviewOf(nil, domain.DefaultBaseCurrency, time.Now())
 
 	assert.Zero(t, overview.UsedPercent)
 	assert.Empty(t, overview.Shares)
@@ -203,7 +203,7 @@ func TestBudgetService_CreateChecksCategory(t *testing.T) {
 			categories := &mocks.CategoryRepository{}
 			tt.setupMock(budgets, categories)
 
-			budget, err := NewBudgetService(budgets, categories, new(mocks.AuditLogRepository)).
+			budget, err := NewBudgetService(budgets, categories, new(mocks.AuditLogRepository), new(mocks.UserRepository)).
 				Create(context.Background(), userID, input)
 
 			if tt.wantCode == "" {
@@ -231,7 +231,7 @@ func TestBudgetOverviewOf_LeavesOtherCurrenciesOut(t *testing.T) {
 	overview := budgetOverviewOf([]domain.BudgetUsage{
 		usage("Housing", 6_000_000, 0, 80, false),
 		inDollars,
-	}, time.Now())
+	}, domain.DefaultBaseCurrency, time.Now())
 
 	assert.Equal(t, int64(6_000_000), overview.TotalAllocated)
 	assert.Equal(t, 1, overview.CategoryCount)
@@ -246,7 +246,7 @@ func TestBudgetOverviewOf_CarryWidensWhatIsLeft(t *testing.T) {
 	carried := usage("Food & Drink", 3_000_000, 3_400_000, 80, false)
 	carried.CarriedOver = 800_000
 
-	overview := budgetOverviewOf([]domain.BudgetUsage{carried}, time.Now())
+	overview := budgetOverviewOf([]domain.BudgetUsage{carried}, domain.DefaultBaseCurrency, time.Now())
 
 	assert.Equal(t, int64(3_000_000), overview.TotalAllocated)
 	assert.Equal(t, int64(800_000), overview.TotalCarriedOver)

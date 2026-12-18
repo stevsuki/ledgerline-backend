@@ -14,7 +14,7 @@ import (
 // defaultWalletOrder: oldest first, id as the tie breaker.
 const defaultWalletOrder = "created_at ASC, id ASC"
 
-// currentBalance: the stated balance moved by every transaction filed strictly after it.
+// currentBalance: the stated balance moved by every transaction and transfer dated strictly after it.
 const currentBalance = `wallets.balance + COALESCE((
 	SELECT SUM(t.amount)
 	FROM transactions t
@@ -23,9 +23,28 @@ const currentBalance = `wallets.balance + COALESCE((
 	  AND t.currency = wallets.currency
 	  AND t.deleted_at IS NULL
 	  AND t.occurred_at > wallets.balance_updated_at
+), 0) + COALESCE((
+	SELECT SUM(m.amount_in)
+	FROM transfers m
+	WHERE m.to_wallet_id = wallets.id
+	  AND m.user_id = wallets.user_id
+	  AND m.currency_in = wallets.currency
+	  AND m.deleted_at IS NULL
+	  AND m.occurred_at > wallets.balance_updated_at
+), 0) - COALESCE((
+	SELECT SUM(m.amount_out)
+	FROM transfers m
+	WHERE m.from_wallet_id = wallets.id
+	  AND m.user_id = wallets.user_id
+	  AND m.currency_out = wallets.currency
+	  AND m.deleted_at IS NULL
+	  AND m.occurred_at > wallets.balance_updated_at
 ), 0)`
 
-const currentBalanceColumn = currentBalance + "::bigint AS current_balance"
+const currentBalanceColumn = "(" + currentBalance + ")::bigint AS current_balance"
+
+// homeZone: domain.HomeLocation as Postgres names it.
+const homeZone = "Asia/Jakarta"
 
 type walletRepository struct {
 	db *gorm.DB
@@ -180,13 +199,18 @@ func (r *walletRepository) Overview(ctx context.Context, userID uuid.UUID) (doma
 		return domain.WalletOverview{}, walletErrors.wrap("wallet overview", err)
 	}
 
+	base, err := baseCurrencyOf(dbFrom(ctx, r.db), userID)
+	if err != nil {
+		return domain.WalletOverview{}, err
+	}
+
 	overview := domain.WalletOverview{
-		BaseCurrency:   domain.BaseCurrency,
+		BaseCurrency:   base,
 		HeldByCurrency: []domain.CurrencyAmount{},
 	}
 	for _, row := range rows {
 		currency := domain.Currency(row.Currency)
-		if currency == domain.BaseCurrency {
+		if currency == base {
 			overview.TotalHeld = row.Held
 			overview.CountedWallets = row.HeldCount
 			overview.OwedOnCards = row.Owed
@@ -198,6 +222,33 @@ func (r *walletRepository) Overview(ctx context.Context, userID uuid.UUID) (doma
 			domain.CurrencyAmount{Currency: currency, Amount: row.Total})
 	}
 	return overview, nil
+}
+
+// monthlyMovements: transactions and both sides of a transfer, by month in the ledger's own zone.
+const monthlyMovements = `
+SELECT m.wallet_id, date_trunc('month', m.occurred_at AT TIME ZONE @zone)::date AS month_start, SUM(m.amount)::bigint AS amount
+FROM (
+	SELECT wallet_id, currency, occurred_at, amount
+	FROM transactions WHERE user_id = @user AND deleted_at IS NULL
+	UNION ALL
+	SELECT to_wallet_id, currency_in, occurred_at, amount_in
+	FROM transfers WHERE user_id = @user AND deleted_at IS NULL
+	UNION ALL
+	SELECT from_wallet_id, currency_out, occurred_at, -amount_out
+	FROM transfers WHERE user_id = @user AND deleted_at IS NULL
+) m
+JOIN wallets w ON w.id = m.wallet_id AND w.currency = m.currency AND w.deleted_at IS NULL
+GROUP BY m.wallet_id, month_start`
+
+func (r *walletRepository) MonthlyMovements(ctx context.Context, userID uuid.UUID) ([]domain.WalletMovement, error) {
+	var rows []domain.WalletMovement
+	err := dbFrom(ctx, r.db).
+		Raw(monthlyMovements, map[string]any{"user": userID, "zone": homeZone}).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, walletErrors.wrap("monthly wallet movements", err)
+	}
+	return rows, nil
 }
 
 // Options: id and name only, for the wallet filter dropdown.

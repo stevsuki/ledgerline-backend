@@ -78,9 +78,49 @@ var (
 		invalid:  domain.InvalidInput(domain.CodeTransactionInvalidCategory, "category_id does not refer to an existing category").WithField("category_id"),
 	}
 
+	transferErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeTransferNotFound, "transfer not found"),
+		invalid:  domain.InvalidInput(domain.CodeTransferInvalidWallet, "a transfer names a wallet that does not exist"),
+	}
+
 	recurringErrors = resourceErrors{
 		notFound: domain.NotFound(domain.CodeRecurringNotFound, "recurring item not found"),
 		invalid:  domain.InvalidInput(domain.CodeRecurringInvalidData, "category_id or wallet_id does not refer to an existing record"),
+	}
+
+	goalErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeGoalNotFound, "goal not found"),
+		conflict: domain.Conflict(domain.CodeGoalNameTaken, "a goal with that name already exists").WithField("name"),
+		invalid:  domain.InvalidInput(domain.CodeGoalInvalidWallet, "wallet_id does not refer to an existing wallet").WithField("wallet_id"),
+	}
+
+	goalContributionErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeGoalContributionNotFound, "contribution not found"),
+		invalid:  domain.InvalidInput(domain.CodeGoalNotFound, "goal_id does not refer to an existing goal"),
+	}
+
+	sharedBudgetErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeSharedBudgetNotFound, "shared budget not found"),
+	}
+
+	sharedMemberErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeSharedMemberNotFound, "member not found"),
+		conflict: domain.Conflict(domain.CodeSharedMemberExists, "that person is already on this budget or invited to it").WithField("email"),
+	}
+
+	sharedInviteErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeSharedInviteNotFound, "invitation not found"),
+		conflict: domain.Conflict(domain.CodeSharedMemberExists, "you are already a member of this budget"),
+	}
+
+	sharedCategoryErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeSharedCategoryNotFound, "shared category not found"),
+		conflict: domain.Conflict(domain.CodeSharedCategoryNameTaken, "this budget already has a category by that name").WithField("name"),
+	}
+
+	sharedEntryErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeSharedEntryNotFound, "entry not found"),
+		invalid:  domain.InvalidInput(domain.CodeSharedEntryInvalidCategory, "category_id does not refer to a category of this budget").WithField("category_id"),
 	}
 
 	masterCategoryErrors = resourceErrors{

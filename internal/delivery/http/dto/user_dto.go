@@ -63,30 +63,34 @@ func (q ListUserQueryDTO) OrderBy() (string, error) { return userSort.OrderBy(q.
 
 // UserResponseDTO: the user shape that is safe to send to clients.
 type UserResponseDTO struct {
-	ID        uuid.UUID  `json:"id" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
-	Email     string     `json:"email" example:"budi@example.com"`
-	FullName  string     `json:"full_name" example:"Budi Santoso"`
-	RoleID    uuid.UUID  `json:"role_id" example:"00000000-0000-0000-0000-000000000002"`
-	Role      string     `json:"role" example:"User"`
-	Status    string     `json:"status" example:"enabled"`
-	CreatedAt time.Time  `json:"created_at" example:"2026-01-02T15:04:05Z"`
-	UpdatedAt time.Time  `json:"updated_at" example:"2026-01-02T15:04:05Z"`
-	CreatedBy *uuid.UUID `json:"created_by" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
-	UpdatedBy *uuid.UUID `json:"updated_by" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
+	ID                uuid.UUID  `json:"id" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
+	Email             string     `json:"email" example:"budi@example.com"`
+	FullName          string     `json:"full_name" example:"Budi Santoso"`
+	RoleID            uuid.UUID  `json:"role_id" example:"00000000-0000-0000-0000-000000000002"`
+	Role              string     `json:"role" example:"User"`
+	Status            string     `json:"status" example:"enabled"`
+	BaseCurrency      string     `json:"base_currency" example:"IDR"`
+	PasswordChangedAt time.Time  `json:"password_changed_at" example:"2026-01-02T15:04:05Z"`
+	CreatedAt         time.Time  `json:"created_at" example:"2026-01-02T15:04:05Z"`
+	UpdatedAt         time.Time  `json:"updated_at" example:"2026-01-02T15:04:05Z"`
+	CreatedBy         *uuid.UUID `json:"created_by" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
+	UpdatedBy         *uuid.UUID `json:"updated_by" example:"6f1e2b7e-2c8a-4c1f-9f3e-6a0f1c2d3e4b"`
 }
 
 func NewUserResponseDTO(u *domain.User) UserResponseDTO {
 	return UserResponseDTO{
-		ID:        u.ID,
-		Email:     u.Email,
-		FullName:  u.FullName,
-		RoleID:    u.RoleID,
-		Role:      u.RoleName,
-		Status:    string(u.Status),
-		CreatedAt: u.CreatedAt,
-		UpdatedAt: u.UpdatedAt,
-		CreatedBy: u.CreatedBy,
-		UpdatedBy: u.UpdatedBy,
+		ID:                u.ID,
+		Email:             u.Email,
+		FullName:          u.FullName,
+		RoleID:            u.RoleID,
+		Role:              u.RoleName,
+		Status:            string(u.Status),
+		BaseCurrency:      string(u.BaseCurrency),
+		PasswordChangedAt: u.PasswordChangedAt,
+		CreatedAt:         u.CreatedAt,
+		UpdatedAt:         u.UpdatedAt,
+		CreatedBy:         u.CreatedBy,
+		UpdatedBy:         u.UpdatedBy,
 	}
 }
 

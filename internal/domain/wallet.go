@@ -69,6 +69,32 @@ type WalletOverview struct {
 	HeldByCurrency   []CurrencyAmount
 }
 
+// NetWorthMonths: how far back the series reaches, the running month included.
+const NetWorthMonths = 12
+
+// WalletMovement: what one wallet gained or lost in a calendar month, in its own currency.
+type WalletMovement struct {
+	WalletID   uuid.UUID
+	MonthStart time.Time
+	Amount     int64
+}
+
+// NetWorthPoint: where a month closed. Debts is zero or negative; Net is the two together.
+type NetWorthPoint struct {
+	MonthStart time.Time
+	Assets     int64
+	Debts      int64
+	Net        int64
+}
+
+// NetWorth: the month-end series in the base currency. It is worked back from the
+// balances as they stand, because a restated balance does not keep the one it replaced.
+type NetWorth struct {
+	Currency         Currency
+	Points           []NetWorthPoint
+	UncountedWallets int
+}
+
 type WalletRepository interface {
 	List(ctx context.Context, userID uuid.UUID) ([]Wallet, error)
 	GetByID(ctx context.Context, id, userID uuid.UUID) (*Wallet, error)
@@ -77,6 +103,7 @@ type WalletRepository interface {
 	Delete(ctx context.Context, id, userID uuid.UUID) error
 	Overview(ctx context.Context, userID uuid.UUID) (WalletOverview, error)
 	Options(ctx context.Context, userID uuid.UUID) ([]WalletOption, error)
+	MonthlyMovements(ctx context.Context, userID uuid.UUID) ([]WalletMovement, error)
 }
 
 // WalletOption: id and name only, for the wallet filter dropdown.
@@ -117,5 +144,6 @@ type WalletService interface {
 	Update(ctx context.Context, userID, id uuid.UUID, input UpdateWalletInput) (*Wallet, error)
 	Delete(ctx context.Context, userID, id uuid.UUID) error
 	Overview(ctx context.Context, userID uuid.UUID) (WalletOverview, error)
+	NetWorth(ctx context.Context, userID uuid.UUID, now time.Time) (NetWorth, error)
 	Options(ctx context.Context, userID uuid.UUID) ([]WalletOption, error)
 }

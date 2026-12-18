@@ -147,6 +147,11 @@ var (
 	ErrInvalidOTP          = InvalidInput(CodeInvalidOTP, "the OTP is invalid or has expired")
 	ErrMaxAttemptsExceeded = RateLimited(CodeOTPMaxAttempts, "too many wrong OTP attempts, request a new code")
 	ErrAccountLocked       = RateLimited(CodeAccountLocked, "too many failed sign-in attempts, please try again later")
+	ErrWrongPassword       = InvalidInput(CodeWrongPassword, "the password is incorrect").WithField("password")
+	ErrTwoFactorInvalid    = InvalidInput(CodeTwoFactorInvalid, "the authentication code is invalid").WithField("code")
+	ErrTwoFactorEnabled    = Conflict(CodeTwoFactorEnabled, "two-factor authentication is already enabled")
+	ErrTwoFactorDisabled   = Conflict(CodeTwoFactorDisabled, "two-factor authentication is not enabled")
+	ErrTwoFactorNoSetup    = Conflict(CodeTwoFactorNoSetup, "start two-factor setup before enabling it")
 	ErrTimeout             = newError(KindTimeout, CodeTimeout, "the request took too long to complete")
 )
 

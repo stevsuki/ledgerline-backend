@@ -1,6 +1,8 @@
 package dto
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 
 	"github.com/stevensuki/ledgerline-backend/internal/domain"
@@ -10,19 +12,102 @@ type RegisterRequestDTO struct {
 	Email    string `json:"email" binding:"required,email" example:"budi@example.com"`
 	FullName string `json:"full_name" binding:"required,min=3,max=100" example:"Budi Santoso"`
 	Password string `json:"password" binding:"required,min=8,max=72" example:"Rahasia123!"`
+	// BaseCurrency: what headline totals are stated in; IDR when left out.
+	BaseCurrency string `json:"base_currency" binding:"omitempty,len=3" example:"IDR"`
 }
 
 func (r RegisterRequestDTO) ToInput() domain.RegisterInput {
-	return domain.RegisterInput{Email: r.Email, FullName: r.FullName, Password: r.Password}
+	return domain.RegisterInput{
+		Email:        r.Email,
+		FullName:     r.FullName,
+		Password:     r.Password,
+		BaseCurrency: domain.Currency(r.BaseCurrency),
+	}
+}
+
+// UpdateProfileRequestDTO: pointers so partial updates are detectable.
+type UpdateProfileRequestDTO struct {
+	FullName     *string `json:"full_name" binding:"omitempty,min=3,max=100" example:"Budi Santoso"`
+	BaseCurrency *string `json:"base_currency" binding:"omitempty,len=3" example:"IDR"`
+}
+
+func (r UpdateProfileRequestDTO) ToInput() domain.UpdateProfileInput {
+	input := domain.UpdateProfileInput{FullName: r.FullName}
+	if r.BaseCurrency != nil {
+		currency := domain.Currency(*r.BaseCurrency)
+		input.BaseCurrency = &currency
+	}
+	return input
+}
+
+type ChangePasswordRequestDTO struct {
+	CurrentPassword    string `json:"current_password" binding:"required,max=72" example:"Rahasia123!"`
+	NewPassword        string `json:"new_password" binding:"required,min=8,max=72" example:"RahasiaBaru123!"`
+	ConfirmNewPassword string `json:"confirm_new_password" binding:"required,eqfield=NewPassword" example:"RahasiaBaru123!"`
+}
+
+func (r ChangePasswordRequestDTO) ToInput() domain.ChangePasswordInput {
+	return domain.ChangePasswordInput{CurrentPassword: r.CurrentPassword, NewPassword: r.NewPassword}
 }
 
 type LoginRequestDTO struct {
 	Email    string `json:"email" binding:"required,email" example:"budi@example.com"`
 	Password string `json:"password" binding:"required,min=8,max=72" example:"Rahasia123!"`
+	// TrustedDeviceToken: from an earlier "remember this device"; lets 2FA be skipped.
+	TrustedDeviceToken string `json:"trusted_device_token,omitempty" binding:"omitempty,max=128"`
 }
 
 func (r LoginRequestDTO) ToInput() domain.LoginInput {
-	return domain.LoginInput{Email: r.Email, Password: r.Password}
+	return domain.LoginInput{Email: r.Email, Password: r.Password, TrustedDeviceToken: r.TrustedDeviceToken}
+}
+
+// LoginResponseDTO: either the token pair, or two_factor_required with a challenge.
+type LoginResponseDTO struct {
+	TwoFactorRequired bool `json:"two_factor_required" example:"false"`
+	// Set when two_factor_required: send it to /auth/2fa/verify with the code.
+	ChallengeToken     string `json:"challenge_token,omitempty" example:"eyJhbGciOiJIUzI1NiIs..."`
+	ChallengeExpiresIn int64  `json:"challenge_expires_in,omitempty" example:"300"`
+
+	AccessToken  string `json:"access_token,omitempty" example:"eyJhbGciOiJIUzI1NiIs..."`
+	RefreshToken string `json:"refresh_token,omitempty" example:"eyJhbGciOiJIUzI1NiIs..."`
+	TokenType    string `json:"token_type,omitempty" example:"Bearer"`
+	ExpiresIn    int64  `json:"expires_in,omitempty" example:"900"`
+
+	// Set when the user asked to remember this device: keep it and send it on the next login.
+	TrustedDeviceToken     string     `json:"trusted_device_token,omitempty"`
+	TrustedDeviceExpiresAt *time.Time `json:"trusted_device_expires_at,omitempty"`
+}
+
+func NewLoginResponseDTO(r *domain.LoginResult) LoginResponseDTO {
+	var out LoginResponseDTO
+	if r.Challenge != nil {
+		out.TwoFactorRequired = true
+		out.ChallengeToken = r.Challenge.Token
+		out.ChallengeExpiresIn = r.Challenge.ExpiresIn
+	}
+	if r.Tokens != nil {
+		out.AccessToken = r.Tokens.AccessToken
+		out.RefreshToken = r.Tokens.RefreshToken
+		out.TokenType = "Bearer"
+		out.ExpiresIn = r.Tokens.ExpiresIn
+	}
+	if r.TrustedDevice != nil {
+		out.TrustedDeviceToken = r.TrustedDevice.Token
+		expiresAt := r.TrustedDevice.ExpiresAt
+		out.TrustedDeviceExpiresAt = &expiresAt
+	}
+	return out
+}
+
+type VerifyTwoFactorRequestDTO struct {
+	ChallengeToken string `json:"challenge_token" binding:"required"`
+	// Code: the 6-digit authenticator code, or a recovery code such as ABCDE-FGHJK.
+	Code           string `json:"code" binding:"required,max=32" example:"123456"`
+	RememberDevice bool   `json:"remember_device" example:"true"`
+}
+
+func (r VerifyTwoFactorRequestDTO) ToInput() domain.VerifyTwoFactorInput {
+	return domain.VerifyTwoFactorInput{ChallengeToken: r.ChallengeToken, Code: r.Code, RememberDevice: r.RememberDevice}
 }
 
 type ForgotPasswordRequestDTO struct {

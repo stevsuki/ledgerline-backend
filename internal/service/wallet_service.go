@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,10 +14,13 @@ import (
 type WalletService struct {
 	walletRepo   domain.WalletRepository
 	auditLogRepo domain.AuditLogRepository
+	currencies   domain.BaseCurrencyReader
 }
 
-func NewWalletService(walletRepo domain.WalletRepository, auditLogRepo domain.AuditLogRepository) domain.WalletService {
-	return &WalletService{walletRepo: walletRepo, auditLogRepo: auditLogRepo}
+func NewWalletService(
+	walletRepo domain.WalletRepository, auditLogRepo domain.AuditLogRepository, currencies domain.BaseCurrencyReader,
+) domain.WalletService {
+	return &WalletService{walletRepo: walletRepo, auditLogRepo: auditLogRepo, currencies: currencies}
 }
 
 func (s *WalletService) List(ctx context.Context, userID uuid.UUID) ([]domain.Wallet, error) {
@@ -159,6 +163,22 @@ func (s *WalletService) Delete(ctx context.Context, userID, id uuid.UUID) error 
 
 func (s *WalletService) Overview(ctx context.Context, userID uuid.UUID) (domain.WalletOverview, error) {
 	return s.walletRepo.Overview(ctx, userID)
+}
+
+func (s *WalletService) NetWorth(ctx context.Context, userID uuid.UUID, now time.Time) (domain.NetWorth, error) {
+	base, err := s.currencies.BaseCurrency(ctx, userID)
+	if err != nil {
+		return domain.NetWorth{}, err
+	}
+	wallets, err := s.walletRepo.List(ctx, userID)
+	if err != nil {
+		return domain.NetWorth{}, err
+	}
+	movements, err := s.walletRepo.MonthlyMovements(ctx, userID)
+	if err != nil {
+		return domain.NetWorth{}, err
+	}
+	return netWorthOf(wallets, movements, base, now), nil
 }
 
 func (s *WalletService) Options(ctx context.Context, userID uuid.UUID) ([]domain.WalletOption, error) {

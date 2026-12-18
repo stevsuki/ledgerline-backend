@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/stevensuki/ledgerline-backend/internal/domain"
 	"github.com/stevensuki/ledgerline-backend/internal/repository/postgres/model"
@@ -41,6 +42,7 @@ func (r *recurringRepository) readQuery(ctx context.Context) *gorm.DB {
 			"recurrings.next_due_date",
 			"recurrings.anchor_day",
 			"recurrings.is_paused",
+			"recurrings.auto_record",
 			"recurrings.created_at",
 			"recurrings.created_by",
 			"recurrings.updated_at",
@@ -106,6 +108,7 @@ func (r *recurringRepository) Update(ctx context.Context, recurring *domain.Recu
 			"next_due_date": recurring.NextDueDate,
 			"anchor_day":    recurring.AnchorDay,
 			"is_paused":     recurring.IsPaused,
+			"auto_record":   recurring.AutoRecord,
 			"updated_by":    recurring.UpdatedBy,
 		})
 	if result.Error != nil {
@@ -115,6 +118,32 @@ func (r *recurringRepository) Update(ctx context.Context, recurring *domain.Recu
 		return recurringErrors.wrap("update recurring", gorm.ErrRecordNotFound)
 	}
 	return nil
+}
+
+func (r *recurringRepository) Lock(ctx context.Context, id, userID uuid.UUID) error {
+	var row model.RecurringModel
+	err := dbFrom(ctx, r.db).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id").
+		First(&row, "id = ? AND user_id = ?", id, userID).Error
+	if err != nil {
+		return recurringErrors.wrap("lock recurring", err)
+	}
+	return nil
+}
+
+func (r *recurringRepository) ListAutoDue(ctx context.Context, today time.Time) ([]domain.RecurringRef, error) {
+	var refs []domain.RecurringRef
+	err := dbFrom(ctx, r.db).
+		Model(&model.RecurringModel{}).
+		Select("id", "user_id").
+		Where("auto_record AND NOT is_paused AND next_due_date <= ?", today).
+		Order("next_due_date ASC, id ASC").
+		Scan(&refs).Error
+	if err != nil {
+		return nil, recurringErrors.wrap("list automatic recurring", err)
+	}
+	return refs, nil
 }
 
 func (r *recurringRepository) Delete(ctx context.Context, id, userID uuid.UUID) error {

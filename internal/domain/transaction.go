@@ -39,6 +39,43 @@ type TransactionFilter struct {
 	OccurredTo   *time.Time
 }
 
+// NoLimit reads every row a filter matches; only for callers that bound the filter themselves.
+const NoLimit = -1
+
+// CategoryUsage: how often a name was filed under a category, what an import learns from.
+type CategoryUsage struct {
+	Name       string
+	Type       TransactionType
+	CategoryID uuid.UUID
+	Uses       int
+}
+
+// What counts as a habit: recorded this often, inside this many days, the likeliest few of them.
+const (
+	FrequentEntryMinUses = 2
+	FrequentEntryDays    = 90
+	FrequentEntryLimit   = 6
+)
+
+// ExportFormat: the files a ledger can be downloaded as.
+type ExportFormat string
+
+const (
+	ExportFormatCSV  ExportFormat = "csv"
+	ExportFormatXLSX ExportFormat = "xlsx"
+	ExportFormatPDF  ExportFormat = "pdf"
+)
+
+// exportRowLimits: a CSV is streamed; the other two are built in memory first.
+var exportRowLimits = map[ExportFormat]int{
+	ExportFormatCSV:  200_000,
+	ExportFormatXLSX: 50_000,
+	ExportFormatPDF:  5_000,
+}
+
+// RowLimit is zero for a format that does not exist.
+func (f ExportFormat) RowLimit() int { return exportRowLimits[f] }
+
 type TransactionType string
 
 const (
@@ -110,6 +147,8 @@ type TransactionOverview struct {
 	Current      TransactionPeriodTotals
 	Previous     TransactionPeriodTotals
 	OtherEntries int
+	// TransferNet: what transfers this month did to the counted base-currency wallets.
+	TransferNet int64
 }
 
 // TransactionTrendBucket: how the trend chart divides its window.
@@ -146,16 +185,30 @@ type TransactionTrendPoint struct {
 	MoneyOut int64
 }
 
+// TransactionTrend: the chart's points and the one currency they count.
+type TransactionTrend struct {
+	BaseCurrency Currency
+	Points       []TransactionTrendPoint
+}
+
 type TransactionRepository interface {
 	List(ctx context.Context, userID uuid.UUID, filter TransactionFilter) ([]Transaction, int, error)
+	// ListRows: the same rows without the count, for an export or a lookup.
+	ListRows(ctx context.Context, userID uuid.UUID, filter TransactionFilter) ([]Transaction, error)
 	GetByID(ctx context.Context, id, userID uuid.UUID) (*Transaction, error)
 	Create(ctx context.Context, transaction *Transaction) error
+	CreateBatch(ctx context.Context, transactions []Transaction) error
+	CategoryUsage(ctx context.Context, userID uuid.UUID) ([]CategoryUsage, error)
+	// Frequent: the latest entry of each thing recorded repeatedly since then, most used first.
+	Frequent(ctx context.Context, userID uuid.UUID, since time.Time) ([]Transaction, error)
 	Update(ctx context.Context, transaction *Transaction) error
 	Delete(ctx context.Context, id, userID uuid.UUID) error
 	Summary(ctx context.Context, userID uuid.UUID, filter TransactionFilter) (TransactionSummary, error)
 	ExistsByCategory(ctx context.Context, categoryID, userID uuid.UUID) (bool, error)
 	Overview(ctx context.Context, userID uuid.UUID, current, previous TimeRange) (TransactionOverview, error)
 	Trend(ctx context.Context, userID uuid.UUID, window TimeRange, bucket TransactionTrendBucket) ([]TransactionTrendPoint, error)
+	// MonthlyCategorySpend: base-currency expense per category per month, spenders only.
+	MonthlyCategorySpend(ctx context.Context, userID uuid.UUID, window TimeRange) ([]MonthCategorySpend, error)
 }
 
 type CreateTransactionInput struct {
@@ -188,5 +241,8 @@ type TransactionService interface {
 	Delete(ctx context.Context, id, userID uuid.UUID) error
 	Summary(ctx context.Context, userID uuid.UUID, filter TransactionFilter) (TransactionSummary, error)
 	Overview(ctx context.Context, userID uuid.UUID, month time.Time) (TransactionOverview, error)
-	Trend(ctx context.Context, userID uuid.UUID, trendRange TransactionTrendRange, now time.Time) ([]TransactionTrendPoint, error)
+	Frequent(ctx context.Context, userID uuid.UUID, now time.Time) ([]Transaction, error)
+	// Export yields every matching row batch by batch, after refusing a set the format cannot hold.
+	Export(ctx context.Context, userID uuid.UUID, filter TransactionFilter, format ExportFormat, yield func([]Transaction) error) error
+	Trend(ctx context.Context, userID uuid.UUID, trendRange TransactionTrendRange, now time.Time) (TransactionTrend, error)
 }

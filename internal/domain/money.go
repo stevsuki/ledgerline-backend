@@ -29,8 +29,16 @@ func (c Currency) Valid() bool {
 	return false
 }
 
-// BaseCurrency: the one currency a headline total may be stated in.
-const BaseCurrency = CurrencyIDR
+// DefaultBaseCurrency: what an account states its totals in until it chooses otherwise.
+const DefaultBaseCurrency = CurrencyIDR
+
+// Decimals: how many digits of an amount sit after the decimal point.
+func (c Currency) Decimals() int {
+	if c == CurrencyIDR {
+		return 0
+	}
+	return 2
+}
 
 func IDR(amount int64) Money { return Money{Amount: amount, Currency: CurrencyIDR} }
 

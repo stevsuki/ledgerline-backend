@@ -22,6 +22,7 @@ func (m *PasswordResetTokenRepository) GetByUserID(ctx context.Context, userID u
 	}
 	return args.Get(0).(*domain.PasswordResetToken), args.Error(1)
 }
+
 func (m *PasswordResetTokenRepository) Create(ctx context.Context, token *domain.PasswordResetToken) error {
 	return m.Called(ctx, token).Error(0)
 }

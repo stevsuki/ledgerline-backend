@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/mock"
@@ -57,12 +58,21 @@ func (m *TransactionRepository) ExistsByCategory(
 	args := m.Called(ctx, categoryID, userID)
 	return args.Bool(0), args.Error(1)
 }
+
 func (m *TransactionRepository) Overview(
 	ctx context.Context, userID uuid.UUID, current, previous domain.TimeRange,
 ) (domain.TransactionOverview, error) {
 	args := m.Called(ctx, userID, current, previous)
 	overview, _ := args.Get(0).(domain.TransactionOverview)
 	return overview, args.Error(1)
+}
+
+func (m *TransactionRepository) MonthlyCategorySpend(
+	ctx context.Context, userID uuid.UUID, window domain.TimeRange,
+) ([]domain.MonthCategorySpend, error) {
+	args := m.Called(ctx, userID, window)
+	rows, _ := args.Get(0).([]domain.MonthCategorySpend)
+	return rows, args.Error(1)
 }
 
 func (m *TransactionRepository) Trend(
@@ -74,4 +84,32 @@ func (m *TransactionRepository) Trend(
 	args := m.Called(ctx, userID, window, bucket)
 	points, _ := args.Get(0).([]domain.TransactionTrendPoint)
 	return points, args.Error(1)
+}
+
+func (m *TransactionRepository) ListRows(
+	ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter,
+) ([]domain.Transaction, error) {
+	args := m.Called(ctx, userID, filter)
+	transactions, _ := args.Get(0).([]domain.Transaction)
+	return transactions, args.Error(1)
+}
+
+func (m *TransactionRepository) CreateBatch(ctx context.Context, transactions []domain.Transaction) error {
+	return m.Called(ctx, transactions).Error(0)
+}
+
+func (m *TransactionRepository) CategoryUsage(
+	ctx context.Context, userID uuid.UUID,
+) ([]domain.CategoryUsage, error) {
+	args := m.Called(ctx, userID)
+	usage, _ := args.Get(0).([]domain.CategoryUsage)
+	return usage, args.Error(1)
+}
+
+func (m *TransactionRepository) Frequent(
+	ctx context.Context, userID uuid.UUID, since time.Time,
+) ([]domain.Transaction, error) {
+	args := m.Called(ctx, userID, since)
+	transactions, _ := args.Get(0).([]domain.Transaction)
+	return transactions, args.Error(1)
 }

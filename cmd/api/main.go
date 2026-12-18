@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/stevensuki/ledgerline-backend/internal/config"
@@ -13,6 +14,7 @@ import (
 	"github.com/stevensuki/ledgerline-backend/internal/delivery/http/router"
 	"github.com/stevensuki/ledgerline-backend/internal/domain"
 	"github.com/stevensuki/ledgerline-backend/internal/repository/postgres"
+	"github.com/stevensuki/ledgerline-backend/internal/scheduler"
 	"github.com/stevensuki/ledgerline-backend/internal/server"
 	"github.com/stevensuki/ledgerline-backend/internal/service"
 	"github.com/stevensuki/ledgerline-backend/pkg/hash"
@@ -20,6 +22,8 @@ import (
 	"github.com/stevensuki/ledgerline-backend/pkg/logger"
 	"github.com/stevensuki/ledgerline-backend/pkg/mailer"
 	"github.com/stevensuki/ledgerline-backend/pkg/otp"
+	"github.com/stevensuki/ledgerline-backend/pkg/secretbox"
+	"github.com/stevensuki/ledgerline-backend/pkg/totp"
 )
 
 // @title						LedgerLine API
@@ -76,10 +80,15 @@ func run() error {
 	walletRepo := postgres.NewWalletRepository(db)
 	budgetRepo := postgres.NewBudgetRepository(db)
 	transactionRepo := postgres.NewTransactionRepository(db)
+	transferRepo := postgres.NewTransferRepository(db)
 	recurringRepo := postgres.NewRecurringRepository(db)
+	goalRepo := postgres.NewGoalRepository(db)
+	twoFactorRepo := postgres.NewTwoFactorRepository(db)
+	sharedBudgetRepo := postgres.NewSharedBudgetRepository(db)
 
 	hasher := hash.NewBcrypt(0)
-	tokenManager := jwt.NewManager(cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTokenTTL, cfg.JWT.RefreshTokenTTL, cfg.JWT.ResetTokenTTL)
+	tokenManager := jwt.NewManager(cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTokenTTL, cfg.JWT.RefreshTokenTTL, cfg.JWT.ResetTokenTTL).
+		WithTwoFactorTTL(cfg.TwoFactor.ChallengeTTL)
 	otpGenerator := otp.NewGenerator(cfg.OTP.Length)
 
 	var mail domain.Mailer = mailer.NewLog(log)
@@ -103,13 +112,24 @@ func run() error {
 
 	userService := service.NewUserService(userRepo, hasher, auditLogRepo)
 	categoryService := service.NewCategoryService(categoryRepo, budgetRepo, transactionRepo, auditLogRepo)
-	authService := service.NewAuthService(userRepo, hasher, tokenManager, mail, otpGenerator, passwordResetTokenRepo, menuRepo, txManager, cfg.OTP.TTL, auditLogRepo)
+	secretBox, err := secretbox.New(cfg.TwoFactor.Key(cfg.JWT.Secret))
+	if err != nil {
+		return err
+	}
+	twoFactorService := service.NewTwoFactorService(twoFactorRepo, userRepo, hasher, totp.New(), secretBox, txManager, auditLogRepo, cfg.TwoFactor.Issuer, cfg.TwoFactor.TrustedDeviceTTL)
+	authService := service.NewAuthService(userRepo, hasher, tokenManager, mail, otpGenerator, passwordResetTokenRepo, menuRepo, txManager, cfg.OTP.TTL, auditLogRepo, twoFactorService)
 	roleService := service.NewRoleService(roleRepo, auditLogRepo)
 	auditLogService := service.NewAuditLogService(auditLogRepo)
-	walletService := service.NewWalletService(walletRepo, auditLogRepo)
-	budgetService := service.NewBudgetService(budgetRepo, categoryRepo, auditLogRepo)
-	transactionService := service.NewTransactionService(transactionRepo, categoryRepo, walletRepo, auditLogRepo)
-	recurringService := service.NewRecurringService(recurringRepo, categoryRepo, walletRepo, transactionService, txManager, auditLogRepo)
+	walletService := service.NewWalletService(walletRepo, auditLogRepo, userRepo)
+	budgetService := service.NewBudgetService(budgetRepo, categoryRepo, auditLogRepo, userRepo)
+	transactionService := service.NewTransactionService(transactionRepo, categoryRepo, walletRepo, auditLogRepo, userRepo)
+	transferService := service.NewTransferService(transferRepo, walletRepo, auditLogRepo)
+	importService := service.NewImportService(transactionRepo, transferRepo, categoryRepo, walletRepo, txManager, auditLogRepo)
+	recurringService := service.NewRecurringService(recurringRepo, categoryRepo, walletRepo, transactionService, txManager, auditLogRepo, userRepo)
+	goalService := service.NewGoalService(goalRepo, walletRepo, transactionRepo, txManager, auditLogRepo, userRepo)
+	reminderService := service.NewReminderService(recurringService, budgetService, goalService)
+	insightService := service.NewInsightService(transactionRepo, recurringRepo, userRepo)
+	sharedBudgetService := service.NewSharedBudgetService(sharedBudgetRepo, userRepo, txManager, auditLogRepo)
 
 	engine := router.New(router.Dependencies{
 		Config:       cfg,
@@ -117,6 +137,7 @@ func run() error {
 		TokenManager: tokenManager,
 		Menus:        menuRepo,
 		Auth:         handler.NewAuthHandler(authService),
+		TwoFactor:    handler.NewTwoFactorHandler(twoFactorService),
 		User:         handler.NewUserHandler(userService),
 		Category:     handler.NewCategoryHandler(categoryService),
 		Health:       handler.NewHealthHandler(db, cfg.App.Version),
@@ -125,8 +146,22 @@ func run() error {
 		Wallet:       handler.NewWalletHandler(walletService),
 		Budget:       handler.NewBudgetHandler(budgetService),
 		Transaction:  handler.NewTransactionHandler(transactionService),
+		Import:       handler.NewImportHandler(importService),
+		Transfer:     handler.NewTransferHandler(transferService),
 		Recurring:    handler.NewRecurringHandler(recurringService),
+		Goal:         handler.NewGoalHandler(goalService),
+		Reminder:     handler.NewReminderHandler(reminderService),
+		Insight:      handler.NewInsightHandler(insightService),
+		Shared:       handler.NewSharedBudgetHandler(sharedBudgetService),
 	})
+
+	var jobs sync.WaitGroup
+	jobs.Go(func() {
+		scheduler.Every(ctx, cfg.Recurring.AutoInterval, "recurring", log, recurringService.RecordDue)
+	})
+	// Ends before the deferred database close, so a payment is never cut off halfway.
+	defer jobs.Wait()
+	defer stop()
 
 	return server.New(cfg.HTTP, engine, log).Run(ctx)
 }

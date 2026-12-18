@@ -36,18 +36,24 @@ const (
 	SessionMethodOAuth     SessionMethod = "oauth"
 	SessionMethodBiometric SessionMethod = "biometric"
 	SessionMethodInvite    SessionMethod = "invite"
+	// Password plus a second factor.
+	SessionMethodTwoFactor     SessionMethod = "two_factor"
+	SessionMethodRecoveryCode  SessionMethod = "recovery_code"
+	SessionMethodTrustedDevice SessionMethod = "trusted_device"
 )
 
 type RecordType string
 
 const (
-	RecordTypeWallet      RecordType = "wallet"
-	RecordTypeGoal        RecordType = "goal"
-	RecordTypeRole        RecordType = "role"
-	RecordTypeBudget      RecordType = "budget"
-	RecordTypeCategory    RecordType = "category"
-	RecordTypeRecurring   RecordType = "recurring"
-	RecordTypeInstitution RecordType = "institution"
+	RecordTypeWallet       RecordType = "wallet"
+	RecordTypeGoal         RecordType = "goal"
+	RecordTypeRole         RecordType = "role"
+	RecordTypeBudget       RecordType = "budget"
+	RecordTypeCategory     RecordType = "category"
+	RecordTypeRecurring    RecordType = "recurring"
+	RecordTypeInstitution  RecordType = "institution"
+	RecordTypeSharedBudget RecordType = "shared_budget"
+	RecordTypeTransfer     RecordType = "transfer"
 )
 
 // PermissionAction mirrors the can_* columns on role_menu_permissions.
@@ -66,6 +72,7 @@ type DataJob string
 const (
 	DataJobExport DataJob = "export"
 	DataJobSync   DataJob = "sync"
+	DataJobImport DataJob = "import"
 )
 
 type DataFormat string
@@ -73,6 +80,8 @@ type DataFormat string
 const (
 	DataFormatCSV DataFormat = "CSV"
 	DataFormatPDF DataFormat = "PDF"
+	// DataFormatExcel: an .xlsx workbook.
+	DataFormatExcel DataFormat = "Excel"
 )
 
 type SessionDetail struct {
@@ -93,6 +102,7 @@ type SessionFailedReason string
 const (
 	SessionFailedWrongPassword SessionFailedReason = "wrong_password"
 	SessionFailedLocked        SessionFailedReason = "locked"
+	SessionFailedWrongCode     SessionFailedReason = "wrong_2fa_code"
 )
 
 type SessionFailedDetail struct {
@@ -108,6 +118,17 @@ func NewWrongPasswordDetail(attempts, maxAttempts int, email string) SessionFail
 	return SessionFailedDetail{
 		Kind:        AuditKindSessionFailed,
 		Reason:      SessionFailedWrongPassword,
+		Attempts:    attempts,
+		MaxAttempts: maxAttempts,
+		Email:       email,
+	}
+}
+
+// NewWrongTwoFactorCodeDetail: the password was right, the second factor was not.
+func NewWrongTwoFactorCodeDetail(attempts, maxAttempts int, email string) SessionFailedDetail {
+	return SessionFailedDetail{
+		Kind:        AuditKindSessionFailed,
+		Reason:      SessionFailedWrongCode,
 		Attempts:    attempts,
 		MaxAttempts: maxAttempts,
 		Email:       email,
@@ -298,10 +319,13 @@ func join(parts ...string) string {
 
 func (d SessionDetail) Text() string {
 	method := map[SessionMethod]string{
-		SessionMethodPassword:  "Email + password",
-		SessionMethodOAuth:     "Google OAuth",
-		SessionMethodBiometric: "Biometric",
-		SessionMethodInvite:    "Invite link accepted",
+		SessionMethodPassword:      "Email + password",
+		SessionMethodOAuth:         "Google OAuth",
+		SessionMethodBiometric:     "Biometric",
+		SessionMethodInvite:        "Invite link accepted",
+		SessionMethodTwoFactor:     "Email + password + authenticator code",
+		SessionMethodRecoveryCode:  "Email + password + recovery code",
+		SessionMethodTrustedDevice: "Email + password (trusted device)",
 	}[d.Method]
 	if method == "" {
 		method = string(d.Method)
@@ -316,6 +340,9 @@ func (d SessionFailedDetail) Text() string {
 	}
 	if d.Reason == SessionFailedLocked {
 		return join("Account locked", attempts, d.Email)
+	}
+	if d.Reason == SessionFailedWrongCode {
+		return join("Wrong 2FA code", attempts, d.Email)
 	}
 	return join(attempts, d.Email)
 }

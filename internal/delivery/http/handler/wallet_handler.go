@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -202,6 +203,31 @@ func (h *WalletHandler) Overview(c *gin.Context) {
 		return
 	}
 	response.OK(c, http.StatusOK, "wallet overview", dto.NewWalletOverviewResponseDTO(overview))
+}
+
+// NetWorth godoc
+//
+//	@Summary		Net worth at each month's end
+//	@Description	Up to 12 months in the base currency, oldest first, the running month last. Worked back from the current balances through the recorded transactions and transfers; wallets in other currencies are only counted.
+//	@Tags			wallets
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Success		200	{object}	response.Success{data=dto.NetWorthResponseDTO}
+//	@Failure		401	{object}	response.Error
+//	@Router			/wallets/net-worth [get]
+func (h *WalletHandler) NetWorth(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		handleError(c, domain.ErrAuthRequired)
+		return
+	}
+
+	worth, err := h.walletService.NetWorth(c.Request.Context(), userID, time.Now())
+	if err != nil {
+		handleError(c, err)
+		return
+	}
+	response.OK(c, http.StatusOK, "net worth", dto.NewNetWorthResponseDTO(worth))
 }
 
 // Options godoc

@@ -1,0 +1,14 @@
+DROP INDEX IF EXISTS shared_budget_entries_user_idx;
+DROP INDEX IF EXISTS shared_budget_entries_category_idx;
+DROP INDEX IF EXISTS shared_budget_entries_budget_idx;
+DROP TABLE IF EXISTS shared_budget_entries;
+DROP INDEX IF EXISTS shared_budget_categories_name_unique_idx;
+DROP INDEX IF EXISTS shared_budget_categories_budget_idx;
+DROP TABLE IF EXISTS shared_budget_categories;
+DROP INDEX IF EXISTS shared_budget_members_invite_idx;
+DROP INDEX IF EXISTS shared_budget_members_user_idx;
+DROP INDEX IF EXISTS shared_budget_members_user_unique_idx;
+DROP INDEX IF EXISTS shared_budget_members_email_unique_idx;
+DROP TABLE IF EXISTS shared_budget_members;
+DROP INDEX IF EXISTS shared_budgets_owner_idx;
+DROP TABLE IF EXISTS shared_budgets;

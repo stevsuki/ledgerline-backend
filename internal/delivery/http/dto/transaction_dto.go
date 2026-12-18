@@ -14,8 +14,8 @@ var transactionSort = pagination.Sortable{
 		"amount":      "transactions.amount",
 		"note":        "transactions.note",
 		"type":        "transactions.type",
-		"category":    "transactions.category",
-		"wallet":      "transactions.wallet",
+		"category":    "categories.name",
+		"wallet":      "wallets.name",
 		"occurred_at": "transactions.occurred_at",
 		"created_at":  "transactions.created_at",
 		"updated_at":  "transactions.updated_at",
@@ -24,16 +24,49 @@ var transactionSort = pagination.Sortable{
 	TieBreaker: "transactions.id",
 }
 
-type ListTransactionsQuery struct {
+// TransactionFilterQuery is shared by the list and the export, so a file matches its screen.
+type TransactionFilterQuery struct {
 	Search       string     `form:"search" example:"kopi tuku"`
-	Sort         string     `form:"sort" binding:"omitempty,max=100" example:"-created_at,full_name"`
-	Page         int        `form:"page" binding:"omitempty,min=1" example:"1"`
-	PerPage      int        `form:"per_page" binding:"omitempty,min=1,max=100" example:"10"`
 	CategoryID   *uuid.UUID `form:"category,parser=encoding.TextUnmarshaler" binding:"omitempty"`
 	WalletID     *uuid.UUID `form:"wallet,parser=encoding.TextUnmarshaler" binding:"omitempty"`
 	Type         string     `form:"type" binding:"omitempty,oneof=income expense" example:"expense"`
 	OccurredFrom *time.Time `form:"occurred_from" binding:"omitempty" example:"2026-09-01T00:00:00Z"`
 	OccurredTo   *time.Time `form:"occurred_to" binding:"omitempty" example:"2026-09-30T23:59:59Z"`
+}
+
+func (q TransactionFilterQuery) ToFilter() domain.TransactionFilter {
+	filter := domain.TransactionFilter{
+		Search:       q.Search,
+		CategoryID:   q.CategoryID,
+		WalletID:     q.WalletID,
+		OccurredFrom: q.OccurredFrom,
+		OccurredTo:   q.OccurredTo,
+	}
+	if q.Type != "" {
+		t := domain.TransactionType(q.Type)
+		filter.Type = &t
+	}
+	return filter
+}
+
+type ListTransactionsQuery struct {
+	TransactionFilterQuery
+	Sort    string `form:"sort" binding:"omitempty,max=100" example:"-occurred_at,name"`
+	Page    int    `form:"page" binding:"omitempty,min=1" example:"1"`
+	PerPage int    `form:"per_page" binding:"omitempty,min=1,max=100" example:"10"`
+}
+
+type ExportTransactionsQuery struct {
+	TransactionFilterQuery
+	Format string `form:"format" binding:"omitempty,oneof=csv xlsx pdf" example:"csv"`
+}
+
+// ExportFormat: CSV unless another one is named.
+func (q ExportTransactionsQuery) ExportFormat() domain.ExportFormat {
+	if q.Format == "" {
+		return domain.ExportFormatCSV
+	}
+	return domain.ExportFormat(q.Format)
 }
 
 // OrderBy: raw sort param -> whitelisted SQL clause.
@@ -122,6 +155,14 @@ func NewTransactionResponseDTO(t *domain.Transaction) TransactionResponseDTO {
 		Currency:     string(t.Currency),
 		OccurredAt:   t.OccurredAt,
 	}
+}
+
+func NewTransactionResponseDTOs(transactions []domain.Transaction) []TransactionResponseDTO {
+	out := make([]TransactionResponseDTO, 0, len(transactions))
+	for i := range transactions {
+		out = append(out, NewTransactionResponseDTO(&transactions[i]))
+	}
+	return out
 }
 
 // TransactionGroupResponseDTO: one day of the ledger, for the list screen only.
@@ -227,6 +268,8 @@ type TransactionOverviewResponseDTO struct {
 	Current      TransactionPeriodResponseDTO `json:"current"`
 	Previous     TransactionPeriodResponseDTO `json:"previous"`
 	OtherEntries int                          `json:"other_entries" example:"2"`
+	// TransferNet: what this month's transfers did to the counted base-currency wallets.
+	TransferNet int64 `json:"transfer_net" example:"0"`
 }
 
 const monthLayout = "2006-01"
@@ -260,6 +303,7 @@ func NewTransactionOverviewResponseDTO(overview domain.TransactionOverview) Tran
 		Current:      newTransactionPeriodResponseDTO(overview.Current),
 		Previous:     newTransactionPeriodResponseDTO(overview.Previous),
 		OtherEntries: overview.OtherEntries,
+		TransferNet:  overview.TransferNet,
 	}
 }
 
@@ -277,10 +321,10 @@ type TransactionTrendResponseDTO struct {
 }
 
 func NewTransactionTrendResponseDTO(
-	trendRange domain.TransactionTrendRange, points []domain.TransactionTrendPoint,
+	trendRange domain.TransactionTrendRange, trend domain.TransactionTrend,
 ) TransactionTrendResponseDTO {
-	out := make([]TransactionTrendPointResponseDTO, 0, len(points))
-	for _, point := range points {
+	out := make([]TransactionTrendPointResponseDTO, 0, len(trend.Points))
+	for _, point := range trend.Points {
 		out = append(out, TransactionTrendPointResponseDTO{
 			Start:    point.Start,
 			MoneyIn:  point.MoneyIn,
@@ -289,7 +333,7 @@ func NewTransactionTrendResponseDTO(
 	}
 
 	return TransactionTrendResponseDTO{
-		BaseCurrency: string(domain.BaseCurrency),
+		BaseCurrency: string(trend.BaseCurrency),
 		Range:        string(trendRange),
 		Points:       out,
 	}

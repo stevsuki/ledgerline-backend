@@ -15,14 +15,16 @@ type BudgetService struct {
 	budgetRepo   domain.BudgetRepository
 	categoryRepo domain.CategoryRepository
 	auditLogRepo domain.AuditLogRepository
+	currencies   domain.BaseCurrencyReader
 }
 
 func NewBudgetService(
 	budgetRepo domain.BudgetRepository,
 	categoryRepo domain.CategoryRepository,
 	auditLogRepo domain.AuditLogRepository,
+	currencies domain.BaseCurrencyReader,
 ) domain.BudgetService {
-	return &BudgetService{budgetRepo: budgetRepo, categoryRepo: categoryRepo, auditLogRepo: auditLogRepo}
+	return &BudgetService{budgetRepo: budgetRepo, categoryRepo: categoryRepo, auditLogRepo: auditLogRepo, currencies: currencies}
 }
 
 func (s *BudgetService) List(ctx context.Context, userID uuid.UUID) ([]domain.Budget, error) {
@@ -162,7 +164,11 @@ func (s *BudgetService) Overview(ctx context.Context, userID uuid.UUID) (domain.
 	if err != nil {
 		return domain.BudgetOverview{}, err
 	}
-	return budgetOverviewOf(usages, time.Now()), nil
+	base, err := s.currencies.BaseCurrency(ctx, userID)
+	if err != nil {
+		return domain.BudgetOverview{}, err
+	}
+	return budgetOverviewOf(usages, base, time.Now()), nil
 }
 
 // checkCategory: the category a budget will limit, resolved to an id this account owns.
@@ -206,11 +212,11 @@ func checkBudgetLimits(monthlyLimit int64, threshold int, isFixed bool) error {
 	return nil
 }
 
-func budgetOverviewOf(all []domain.BudgetUsage, now time.Time) domain.BudgetOverview {
+func budgetOverviewOf(all []domain.BudgetUsage, base domain.Currency, now time.Time) domain.BudgetOverview {
 	usages := make([]domain.BudgetUsage, 0, len(all))
 	uncounted := 0
 	for _, usage := range all {
-		if usage.Currency != domain.BaseCurrency {
+		if usage.Currency != base {
 			uncounted++
 			continue
 		}
@@ -218,7 +224,7 @@ func budgetOverviewOf(all []domain.BudgetUsage, now time.Time) domain.BudgetOver
 	}
 
 	overview := domain.BudgetOverview{
-		Currency:            domain.BaseCurrency,
+		Currency:            base,
 		CategoryCount:       len(usages),
 		UncountedBudgets:    uncounted,
 		DaysLeft:            daysLeftInCycle(now),

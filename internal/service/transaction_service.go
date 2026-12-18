@@ -16,10 +16,23 @@ type TransactionService struct {
 	categoryRepo    domain.CategoryRepository
 	walletRepo      domain.WalletRepository
 	auditLogRepo    domain.AuditLogRepository
+	currencies      domain.BaseCurrencyReader
 }
 
-func NewTransactionService(transactionRepo domain.TransactionRepository, categoryRepo domain.CategoryRepository, walletRepo domain.WalletRepository, auditLogRepo domain.AuditLogRepository) domain.TransactionService {
-	return &TransactionService{transactionRepo: transactionRepo, categoryRepo: categoryRepo, walletRepo: walletRepo, auditLogRepo: auditLogRepo}
+func NewTransactionService(
+	transactionRepo domain.TransactionRepository,
+	categoryRepo domain.CategoryRepository,
+	walletRepo domain.WalletRepository,
+	auditLogRepo domain.AuditLogRepository,
+	currencies domain.BaseCurrencyReader,
+) domain.TransactionService {
+	return &TransactionService{
+		transactionRepo: transactionRepo,
+		categoryRepo:    categoryRepo,
+		walletRepo:      walletRepo,
+		auditLogRepo:    auditLogRepo,
+		currencies:      currencies,
+	}
 }
 
 func (t *TransactionService) List(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter) ([]domain.Transaction, int, error) {
@@ -45,7 +58,7 @@ func (t *TransactionService) Create(ctx context.Context, userID uuid.UUID, input
 	}
 
 	if !input.Type.Valid() {
-		return nil, domain.InvalidInput(domain.CodeTransactionInvalidType, "transaction type must be debit or credit").WithField("type")
+		return nil, domain.InvalidInput(domain.CodeTransactionInvalidType, "transaction type must be income or expense").WithField("type")
 	}
 
 	if !input.Currency.Valid() {
@@ -283,6 +296,55 @@ func checkAmountSign(amount int64, transactionType domain.TransactionType) error
 	return nil
 }
 
+// Frequent: what this account keeps recording, offered back to it as a starting point.
+func (t *TransactionService) Frequent(
+	ctx context.Context, userID uuid.UUID, now time.Time,
+) ([]domain.Transaction, error) {
+	return t.transactionRepo.Frequent(ctx, userID, now.AddDate(0, 0, -domain.FrequentEntryDays))
+}
+
+// transactionExportBatch keeps a large export off the heap by yielding batch by batch.
+const transactionExportBatch = 500
+
+var exportAuditFormat = map[domain.ExportFormat]domain.DataFormat{
+	domain.ExportFormatCSV:  domain.DataFormatCSV,
+	domain.ExportFormatXLSX: domain.DataFormatExcel,
+	domain.ExportFormatPDF:  domain.DataFormatPDF,
+}
+
+func (t *TransactionService) Export(
+	ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter,
+	format domain.ExportFormat, yield func([]domain.Transaction) error,
+) error {
+	filter.Limit, filter.Offset = 1, 0
+	_, total, err := t.transactionRepo.List(ctx, userID, filter)
+	if err != nil {
+		return err
+	}
+	if total > format.RowLimit() {
+		return domain.InvalidInput(domain.CodeExportTooLarge,
+			fmt.Sprintf("%d entries is more than one %s file holds (%d); pick a shorter period",
+				total, exportAuditFormat[format], format.RowLimit())).WithField("format")
+	}
+
+	for filter.Limit = transactionExportBatch; filter.Offset < total; filter.Offset += transactionExportBatch {
+		rows, err := t.transactionRepo.ListRows(ctx, userID, filter)
+		if err != nil {
+			return err
+		}
+		if err := yield(rows); err != nil {
+			return err
+		}
+	}
+
+	detail := domain.NewDataJobDetail(domain.DataJobExport)
+	detail.Format = exportAuditFormat[format]
+	detail.Source = "Transactions"
+	detail.Rows = total
+	recordAction(ctx, t.auditLogRepo, domain.AuditModuleDataExport, domain.AuditVerbCreate, detail)
+	return nil
+}
+
 /* ── the dashboard ─────────────────────────────────────────────────────── */
 
 // monthStart: the first instant of the month an instant falls in, in its own zone.
@@ -304,15 +366,20 @@ func (t *TransactionService) Overview(
 // Trend: the window the range names, with a point for every period in it.
 func (t *TransactionService) Trend(
 	ctx context.Context, userID uuid.UUID, trendRange domain.TransactionTrendRange, now time.Time,
-) ([]domain.TransactionTrendPoint, error) {
+) (domain.TransactionTrend, error) {
 	if !trendRange.Valid() {
-		return nil, domain.InvalidInput(domain.CodeTransactionInvalid,
+		return domain.TransactionTrend{}, domain.InvalidInput(domain.CodeTransactionInvalid,
 			"trend range must be weekly or monthly").WithField("range")
+	}
+
+	base, err := t.currencies.BaseCurrency(ctx, userID)
+	if err != nil {
+		return domain.TransactionTrend{}, err
 	}
 
 	buckets, bucket := trendBuckets(trendRange, now)
 	if len(buckets) == 0 {
-		return []domain.TransactionTrendPoint{}, nil
+		return domain.TransactionTrend{BaseCurrency: base, Points: []domain.TransactionTrendPoint{}}, nil
 	}
 
 	window := domain.TimeRange{
@@ -322,9 +389,9 @@ func (t *TransactionService) Trend(
 
 	points, err := t.transactionRepo.Trend(ctx, userID, window, bucket)
 	if err != nil {
-		return nil, err
+		return domain.TransactionTrend{}, err
 	}
-	return fillTrend(buckets, bucket, points), nil
+	return domain.TransactionTrend{BaseCurrency: base, Points: fillTrend(buckets, bucket, points)}, nil
 }
 
 // weekStart: the Monday of the week an instant falls in, matching Postgres date_trunc('week').

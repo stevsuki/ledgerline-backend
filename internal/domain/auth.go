@@ -62,6 +62,9 @@ type TokenManager interface {
 	VerifyRefreshToken(token string) (*TokenClaims, error)
 	GenerateResetToken(claims TokenClaims) (token string, expiresIn int64, err error)
 	VerifyResetToken(token string) (*TokenClaims, error)
+	// The challenge between a correct password and a correct second factor.
+	GenerateTwoFactorToken(claims TokenClaims) (token string, expiresIn int64, err error)
+	VerifyTwoFactorToken(token string) (*TokenClaims, error)
 }
 
 // PasswordHasher: port for password hashing.
@@ -71,14 +74,47 @@ type PasswordHasher interface {
 }
 
 type RegisterInput struct {
-	Email    string
-	FullName string
-	Password string
+	Email        string
+	FullName     string
+	Password     string
+	BaseCurrency Currency // blank means DefaultBaseCurrency
+}
+
+// UpdateProfileInput: what an account may change about itself; its email and role are not here.
+type UpdateProfileInput struct {
+	FullName     *string
+	BaseCurrency *Currency
+}
+
+type ChangePasswordInput struct {
+	CurrentPassword string
+	NewPassword     string
 }
 
 type LoginInput struct {
 	Email    string
 	Password string
+	// TrustedDeviceToken: from an earlier "remember this device"; lets 2FA be skipped.
+	TrustedDeviceToken string
+}
+
+// TwoFactorChallenge: the password was right; a second factor is still owed.
+type TwoFactorChallenge struct {
+	Token     string
+	ExpiresIn int64 // seconds
+}
+
+// LoginResult carries either Tokens or a Challenge, never both.
+type LoginResult struct {
+	Tokens        *TokenPair
+	Challenge     *TwoFactorChallenge
+	TrustedDevice *TrustedDeviceGrant // set when the user asked to remember this device
+}
+
+type VerifyTwoFactorInput struct {
+	ChallengeToken string
+	Code           string // a TOTP code or a recovery code
+	RememberDevice bool
 }
 
 type ForgotPasswordInput struct {
@@ -104,9 +140,13 @@ type Profile struct {
 
 type AuthService interface {
 	Register(ctx context.Context, input RegisterInput) (*User, error)
-	Login(ctx context.Context, input LoginInput, meta RequestMeta) (*TokenPair, error)
+	Login(ctx context.Context, input LoginInput, meta RequestMeta) (*LoginResult, error)
+	VerifyTwoFactor(ctx context.Context, input VerifyTwoFactorInput, meta RequestMeta) (*LoginResult, error)
 	Refresh(ctx context.Context, refreshToken string) (*TokenPair, error)
 	Me(ctx context.Context, userID uuid.UUID) (*Profile, error)
+	UpdateProfile(ctx context.Context, userID uuid.UUID, input UpdateProfileInput) (*User, error)
+	// ChangePassword ends every other session and returns a fresh pair for this one.
+	ChangePassword(ctx context.Context, userID uuid.UUID, input ChangePasswordInput) (*TokenPair, error)
 	ForgotPassword(ctx context.Context, input ForgotPasswordInput) error
 	VerifyOTPResetPassword(ctx context.Context, input VerifyOTPResetPasswordInput) (*ResetToken, error)
 	ResetPassword(ctx context.Context, input ResetPasswordInput) error
