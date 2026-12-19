@@ -2,7 +2,11 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -40,6 +44,9 @@ type HTTP struct {
 	AllowedOrigins  []string      `env:"HTTP_ALLOWED_ORIGINS" envSeparator:"," envDefault:"*"`
 	RateLimitRPS    int           `env:"HTTP_RATE_LIMIT_RPS" envDefault:"20"`
 	RateLimitBurst  int           `env:"HTTP_RATE_LIMIT_BURST" envDefault:"40"`
+	// ClientIPHeader: the header the hosting proxy writes the caller's IP into.
+	// Empty uses the connection's own address, so a caller cannot pick its IP.
+	ClientIPHeader string `env:"HTTP_CLIENT_IP_HEADER"`
 }
 
 func (h HTTP) Addr() string { return fmt.Sprintf("%s:%d", h.Host, h.Port) }
@@ -57,10 +64,16 @@ type Database struct {
 	MaxConnIdleTime time.Duration `env:"DB_MAX_CONN_IDLE_TIME" envDefault:"30m"`
 }
 
-// DSN for GORM & golang-migrate.
+// DSN for GORM & golang-migrate. Escaped, so a password may hold any character.
 func (d Database) DSN() string {
-	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
-		d.User, d.Password, d.Host, d.Port, d.Name, d.SSLMode)
+	dsn := url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(d.User, d.Password),
+		Host:     net.JoinHostPort(d.Host, strconv.Itoa(d.Port)),
+		Path:     "/" + d.Name,
+		RawQuery: url.Values{"sslmode": {d.SSLMode}}.Encode(),
+	}
+	return dsn.String()
 }
 
 type JWT struct {
@@ -126,5 +139,29 @@ func Load() (*Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return nil, fmt.Errorf("parse env: %w", err)
 	}
+	if err := cfg.Validate(); err != nil {
+		return nil, fmt.Errorf("check config: %w", err)
+	}
 	return &cfg, nil
+}
+
+const (
+	minSecretLength  = 32
+	exampleJWTSecret = "replace-with-a-random-secret-min-32-chars" //nolint:gosec // the .env.example placeholder
+)
+
+// Validate refuses to start production on secrets that only suit development.
+func (c Config) Validate() error {
+	if !c.App.IsProduction() {
+		return nil
+	}
+
+	var errs []error
+	if len(c.JWT.Secret) < minSecretLength || c.JWT.Secret == exampleJWTSecret {
+		errs = append(errs, fmt.Errorf("JWT_SECRET must be a random value of at least %d characters", minSecretLength))
+	}
+	if len(c.TwoFactor.EncryptionKey) < minSecretLength {
+		errs = append(errs, fmt.Errorf("TWO_FACTOR_ENCRYPTION_KEY must have at least %d characters", minSecretLength))
+	}
+	return errors.Join(errs...)
 }

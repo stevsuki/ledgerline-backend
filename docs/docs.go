@@ -1802,6 +1802,553 @@ const docTemplate = `{
                 }
             }
         },
+        "/debts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Debts and loans of the logged-in user: unpaid first, nearest due date leading",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "payable or receivable",
+                        "name": "direction",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "active or settled",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The wallet moves at once: borrowing brings the money in, lending takes it out. Neither is income or expense.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Record money borrowed (payable) or lent (receivable)",
+                "parameters": [
+                    {
+                        "description": "Debt data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtRequestDTO"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/debts/overview": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "What is owed each way in the base currency, and the debts due soonest",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtOverviewResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/debts/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Debt detail",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Delete a debt and, with it, its payments",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Correct a debt; its direction never changes",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to change",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateDebtRequestDTO"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/debts/{id}/payments": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Payments made against a debt, newest first",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtPaymentResponseDTO"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Partial payments are fine; more than is still owed is refused. The wallet moves at once.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Record a payment against a debt",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payment data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtPaymentRequestDTO"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/debts/{id}/payments/{paymentId}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "debts"
+                ],
+                "summary": "Remove a mistaken payment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Debt ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Payment ID (UUID)",
+                        "name": "paymentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "The caller's today (YYYY-MM-DD)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/goals": {
             "get": {
                 "security": [
@@ -6540,6 +7087,79 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtPaymentRequestDTO": {
+            "type": "object",
+            "required": [
+                "amount"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 500000
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "First instalment"
+                },
+                "paid_at": {
+                    "description": "PaidAt: now when left out.",
+                    "type": "string",
+                    "example": "2026-12-18T09:00:00+07:00"
+                },
+                "wallet_id": {
+                    "description": "WalletID: the debt's own wallet when left out.",
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtRequestDTO": {
+            "type": "object",
+            "required": [
+                "amount",
+                "counterparty",
+                "direction",
+                "wallet_id"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 2000000
+                },
+                "counterparty": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Budi"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "payable",
+                        "receivable"
+                    ],
+                    "example": "payable"
+                },
+                "due_date": {
+                    "type": "string",
+                    "example": "2027-01-31"
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "For the motorbike repair"
+                },
+                "occurred_at": {
+                    "description": "OccurredAt: now when left out.",
+                    "type": "string",
+                    "example": "2026-12-01T10:00:00+07:00"
+                },
+                "wallet_id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                }
+            }
+        },
         "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateGoalRequestDTO": {
             "type": "object",
             "required": [
@@ -6903,6 +7523,199 @@ const docTemplate = `{
                 "currency": {
                     "type": "string",
                     "example": "USD"
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtOverviewResponseDTO": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string",
+                    "example": "IDR"
+                },
+                "net": {
+                    "type": "integer",
+                    "example": -500000
+                },
+                "payable": {
+                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO"
+                },
+                "receivable": {
+                    "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO"
+                },
+                "settled_count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "uncounted_debts": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "upcoming": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO"
+                    }
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtPaymentResponseDTO": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 500000
+                },
+                "currency": {
+                    "type": "string",
+                    "example": "IDR"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                },
+                "note": {
+                    "type": "string",
+                    "example": "First instalment"
+                },
+                "paid_at": {
+                    "type": "string",
+                    "example": "2026-12-18T09:00:00+07:00"
+                },
+                "wallet_id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                },
+                "wallet_name": {
+                    "type": "string",
+                    "example": "Cash"
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtReminderResponseDTO": {
+            "type": "object",
+            "properties": {
+                "counterparty": {
+                    "type": "string",
+                    "example": "Budi"
+                },
+                "currency": {
+                    "type": "string",
+                    "example": "IDR"
+                },
+                "days_left": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "debt_id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                },
+                "direction": {
+                    "type": "string",
+                    "example": "payable"
+                },
+                "due_date": {
+                    "type": "string",
+                    "example": "2027-01-31"
+                },
+                "outstanding": {
+                    "type": "integer",
+                    "example": 1500000
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 2000000
+                },
+                "counterparty": {
+                    "type": "string",
+                    "example": "Budi"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-01T10:00:00+07:00"
+                },
+                "currency": {
+                    "type": "string",
+                    "example": "IDR"
+                },
+                "days_left": {
+                    "type": "integer",
+                    "example": 44
+                },
+                "direction": {
+                    "type": "string",
+                    "example": "payable"
+                },
+                "due_date": {
+                    "type": "string",
+                    "example": "2027-01-31"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                },
+                "last_paid_at": {
+                    "type": "string",
+                    "example": "2026-12-18T09:00:00+07:00"
+                },
+                "note": {
+                    "type": "string",
+                    "example": "For the motorbike repair"
+                },
+                "occurred_at": {
+                    "type": "string",
+                    "example": "2026-12-01T10:00:00+07:00"
+                },
+                "outstanding": {
+                    "type": "integer",
+                    "example": 1500000
+                },
+                "paid": {
+                    "type": "integer",
+                    "example": 500000
+                },
+                "payment_count": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "percent": {
+                    "type": "integer",
+                    "example": 25
+                },
+                "status": {
+                    "type": "string",
+                    "example": "open"
+                },
+                "wallet_id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
+                },
+                "wallet_name": {
+                    "type": "string",
+                    "example": "BCA"
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO": {
+            "type": "object",
+            "properties": {
+                "active_count": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "outstanding": {
+                    "type": "integer",
+                    "example": 1500000
+                },
+                "overdue_count": {
+                    "type": "integer",
+                    "example": 0
                 }
             }
         },
@@ -7814,6 +8627,12 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 4
                 },
+                "debts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtReminderResponseDTO"
+                    }
+                },
                 "goals": {
                     "type": "array",
                     "items": {
@@ -8710,6 +9529,42 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateDebtRequestDTO": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 2000000
+                },
+                "clear_due_date": {
+                    "description": "ClearDueDate: drops the date; an absent due_date means \"unchanged\".",
+                    "type": "boolean",
+                    "example": false
+                },
+                "counterparty": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Budi"
+                },
+                "due_date": {
+                    "type": "string",
+                    "example": "2027-01-31"
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "For the motorbike repair"
+                },
+                "occurred_at": {
+                    "type": "string",
+                    "example": "2026-12-01T10:00:00+07:00"
+                },
+                "wallet_id": {
+                    "type": "string",
+                    "example": "b0000000-0000-0000-0000-000000000002"
                 }
             }
         },

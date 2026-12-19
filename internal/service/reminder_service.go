@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,17 +16,20 @@ type ReminderService struct {
 	recurringService domain.RecurringService
 	budgetService    domain.BudgetService
 	goalService      domain.GoalService
+	debtService      domain.DebtService
 }
 
 func NewReminderService(
 	recurringService domain.RecurringService,
 	budgetService domain.BudgetService,
 	goalService domain.GoalService,
+	debtService domain.DebtService,
 ) domain.ReminderService {
 	return &ReminderService{
 		recurringService: recurringService,
 		budgetService:    budgetService,
 		goalService:      goalService,
+		debtService:      debtService,
 	}
 }
 
@@ -42,6 +46,10 @@ func (s *ReminderService) Reminders(ctx context.Context, userID uuid.UUID, today
 	if err != nil {
 		return domain.Reminders{}, err
 	}
+	debts, err := s.debtService.List(ctx, userID, domain.DebtFilter{Status: domain.DebtFilterActive})
+	if err != nil {
+		return domain.Reminders{}, err
+	}
 
 	return domain.Reminders{
 		HorizonDays:    domain.ReminderHorizonDays,
@@ -50,7 +58,38 @@ func (s *ReminderService) Reminders(ctx context.Context, userID uuid.UUID, today
 		Bills:          billRemindersOf(recurring, today),
 		BudgetAlerts:   budgets.NeedAttention,
 		Goals:          goalRemindersOf(goals, today),
+		Debts:          debtRemindersOf(debts, today),
 	}, nil
+}
+
+// debtRemindersOf: unpaid debts due inside the horizon, overdue ones included, soonest first.
+func debtRemindersOf(debts []domain.Debt, today time.Time) []domain.DebtReminder {
+	today = dateOnly(today)
+	until := today.AddDate(0, 0, domain.ReminderHorizonDays)
+
+	reminders := make([]domain.DebtReminder, 0, len(debts))
+	for _, debt := range debts {
+		if debt.DueDate == nil || debt.Outstanding() == 0 {
+			continue
+		}
+		due := dateOnly(*debt.DueDate)
+		if due.After(until) {
+			continue
+		}
+		reminders = append(reminders, domain.DebtReminder{
+			DebtID:       debt.ID,
+			Direction:    debt.Direction,
+			Counterparty: debt.Counterparty,
+			Outstanding:  debt.Outstanding(),
+			Currency:     debt.Currency,
+			DueDate:      due,
+			DaysLeft:     int(due.Sub(today).Hours() / hoursPerDay),
+		})
+	}
+	slices.SortStableFunc(reminders, func(a, b domain.DebtReminder) int {
+		return a.DueDate.Compare(b.DueDate)
+	})
+	return reminders
 }
 
 // billRemindersOf: active items due inside the horizon, overdue ones included, soonest first.

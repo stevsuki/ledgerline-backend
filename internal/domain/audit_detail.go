@@ -54,6 +54,7 @@ const (
 	RecordTypeInstitution  RecordType = "institution"
 	RecordTypeSharedBudget RecordType = "shared_budget"
 	RecordTypeTransfer     RecordType = "transfer"
+	RecordTypeDebt         RecordType = "debt"
 )
 
 // PermissionAction mirrors the can_* columns on role_menu_permissions.

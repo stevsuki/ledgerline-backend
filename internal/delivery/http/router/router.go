@@ -37,6 +37,7 @@ type Dependencies struct {
 	Transfer     *handler.TransferHandler
 	Recurring    *handler.RecurringHandler
 	Goal         *handler.GoalHandler
+	Debt         *handler.DebtHandler
 	Reminder     *handler.ReminderHandler
 	Insight      *handler.InsightHandler
 	Shared       *handler.SharedBudgetHandler
@@ -52,6 +53,9 @@ func New(deps Dependencies) *gin.Engine {
 	engine := gin.New()
 	engine.RedirectTrailingSlash = true
 	engine.HandleMethodNotAllowed = true
+	// Forwarded headers are the caller's to write; only the host's own one is believed.
+	_ = engine.SetTrustedProxies(nil)
+	engine.TrustedPlatform = deps.Config.HTTP.ClientIPHeader
 
 	rateLimiter := middleware.NewRateLimiter(deps.Config.HTTP.RateLimitRPS, deps.Config.HTTP.RateLimitBurst)
 	engine.Use(
@@ -86,6 +90,7 @@ func New(deps Dependencies) *gin.Engine {
 	registerTransferRoutes(v1, deps)
 	registerRecurringRoutes(v1, deps)
 	registerGoalRoutes(v1, deps)
+	registerDebtRoutes(v1, deps)
 	registerReminderRoutes(v1, deps)
 	registerInsightRoutes(v1, deps)
 	registerSharedBudgetRoutes(v1, deps)
@@ -295,6 +300,28 @@ func registerGoalRoutes(rg *gin.RouterGroup, deps Dependencies) {
 		goals.GET("/:id/contributions", deps.Goal.ListContributions)
 		goals.POST("/:id/contributions", deps.Goal.AddContribution)
 		goals.DELETE("/:id/contributions/:contributionId", deps.Goal.DeleteContribution)
+	}
+}
+
+func registerDebtRoutes(rg *gin.RouterGroup, deps Dependencies) {
+	debts := rg.Group("/debts", middleware.Authenticate(deps.TokenManager), middleware.RequireMenuAccess(deps.Menus, domain.MenuDebts))
+	{
+		// static sub-paths first, so none of them can be read as an :id
+		debts.GET("/overview", deps.Debt.Overview)
+
+		// collection
+		debts.GET("", deps.Debt.List)
+		debts.POST("", deps.Debt.Create)
+
+		// item
+		debts.GET("/:id", deps.Debt.GetByID)
+		debts.PATCH("/:id", deps.Debt.Update)
+		debts.DELETE("/:id", deps.Debt.Delete)
+
+		// payments: partial or whole, in either direction
+		debts.GET("/:id/payments", deps.Debt.ListPayments)
+		debts.POST("/:id/payments", deps.Debt.AddPayment)
+		debts.DELETE("/:id/payments/:paymentId", deps.Debt.DeletePayment)
 	}
 }
 

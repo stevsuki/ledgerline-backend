@@ -14,7 +14,7 @@ import (
 // defaultWalletOrder: oldest first, id as the tie breaker.
 const defaultWalletOrder = "created_at ASC, id ASC"
 
-// currentBalance: the stated balance moved by every transaction and transfer dated strictly after it.
+// currentBalance: the stated balance moved by every transaction, transfer and debt movement dated strictly after it.
 const currentBalance = `wallets.balance + COALESCE((
 	SELECT SUM(t.amount)
 	FROM transactions t
@@ -39,6 +39,13 @@ const currentBalance = `wallets.balance + COALESCE((
 	  AND m.currency_out = wallets.currency
 	  AND m.deleted_at IS NULL
 	  AND m.occurred_at > wallets.balance_updated_at
+), 0) + COALESCE((
+	SELECT SUM(d.amount)
+	FROM debt_wallet_movements d
+	WHERE d.wallet_id = wallets.id
+	  AND d.user_id = wallets.user_id
+	  AND d.currency = wallets.currency
+	  AND d.occurred_at > wallets.balance_updated_at
 ), 0)`
 
 const currentBalanceColumn = "(" + currentBalance + ")::bigint AS current_balance"
@@ -224,7 +231,7 @@ func (r *walletRepository) Overview(ctx context.Context, userID uuid.UUID) (doma
 	return overview, nil
 }
 
-// monthlyMovements: transactions and both sides of a transfer, by month in the ledger's own zone.
+// monthlyMovements: transactions, both sides of a transfer and debt movements, by month in the ledger's own zone.
 const monthlyMovements = `
 SELECT m.wallet_id, date_trunc('month', m.occurred_at AT TIME ZONE @zone)::date AS month_start, SUM(m.amount)::bigint AS amount
 FROM (
@@ -236,6 +243,9 @@ FROM (
 	UNION ALL
 	SELECT from_wallet_id, currency_out, occurred_at, -amount_out
 	FROM transfers WHERE user_id = @user AND deleted_at IS NULL
+	UNION ALL
+	SELECT wallet_id, currency, occurred_at, amount
+	FROM debt_wallet_movements WHERE user_id = @user
 ) m
 JOIN wallets w ON w.id = m.wallet_id AND w.currency = m.currency AND w.deleted_at IS NULL
 GROUP BY m.wallet_id, month_start`

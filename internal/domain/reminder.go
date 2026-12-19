@@ -39,6 +39,17 @@ type GoalReminder struct {
 	TargetDate   *time.Time
 }
 
+// DebtReminder: an unpaid debt due inside the horizon, or already past due.
+type DebtReminder struct {
+	DebtID       uuid.UUID
+	Direction    DebtDirection
+	Counterparty string
+	Outstanding  int64
+	Currency     Currency
+	DueDate      time.Time
+	DaysLeft     int // negative when overdue
+}
+
 // Reminders: everything worth telling the account about today. Nothing is stored:
 // each list is read from the schedule, the budgets and the goals as they stand.
 type Reminders struct {
@@ -48,6 +59,7 @@ type Reminders struct {
 	Bills          []BillReminder
 	BudgetAlerts   []BudgetAttention
 	Goals          []GoalReminder
+	Debts          []DebtReminder
 }
 
 type ReminderService interface {

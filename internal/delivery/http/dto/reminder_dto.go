@@ -48,6 +48,16 @@ type GoalReminderResponseDTO struct {
 	TargetDate   *string   `json:"target_date" example:"2027-03-01"`
 }
 
+type DebtReminderResponseDTO struct {
+	DebtID       uuid.UUID `json:"debt_id" example:"b0000000-0000-0000-0000-000000000002"`
+	Direction    string    `json:"direction" example:"payable" enum:"payable,receivable"`
+	Counterparty string    `json:"counterparty" example:"Budi"`
+	Outstanding  int64     `json:"outstanding" example:"1500000"`
+	Currency     string    `json:"currency" example:"IDR" enum:"IDR,USD,SGD"`
+	DueDate      string    `json:"due_date" example:"2027-01-31"`
+	DaysLeft     int       `json:"days_left" example:"3"`
+}
+
 type RemindersResponseDTO struct {
 	HorizonDays    int                       `json:"horizon_days" example:"30"`
 	BudgetDaysLeft int                       `json:"budget_days_left" example:"4"`
@@ -55,6 +65,7 @@ type RemindersResponseDTO struct {
 	Bills          []BillReminderResponseDTO `json:"bills"`
 	BudgetAlerts   []BudgetAlertResponseDTO  `json:"budget_alerts"`
 	Goals          []GoalReminderResponseDTO `json:"goals"`
+	Debts          []DebtReminderResponseDTO `json:"debts"`
 }
 
 func NewRemindersResponseDTO(r domain.Reminders) RemindersResponseDTO {
@@ -110,6 +121,19 @@ func NewRemindersResponseDTO(r domain.Reminders) RemindersResponseDTO {
 		})
 	}
 
+	debts := make([]DebtReminderResponseDTO, 0, len(r.Debts))
+	for _, debt := range r.Debts {
+		debts = append(debts, DebtReminderResponseDTO{
+			DebtID:       debt.DebtID,
+			Direction:    string(debt.Direction),
+			Counterparty: debt.Counterparty,
+			Outstanding:  debt.Outstanding,
+			Currency:     string(debt.Currency),
+			DueDate:      debt.DueDate.Format(dateLayout),
+			DaysLeft:     debt.DaysLeft,
+		})
+	}
+
 	return RemindersResponseDTO{
 		HorizonDays:    r.HorizonDays,
 		BudgetDaysLeft: r.BudgetDaysLeft,
@@ -117,5 +141,6 @@ func NewRemindersResponseDTO(r domain.Reminders) RemindersResponseDTO {
 		Bills:          bills,
 		BudgetAlerts:   alerts,
 		Goals:          goals,
+		Debts:          debts,
 	}
 }

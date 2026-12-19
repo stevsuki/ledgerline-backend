@@ -1,0 +1,53 @@
+# Render blueprint for the API. See DEPLOY.md for the whole order of work.
+services:
+  - type: web
+    name: ledgerline-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: dev
+    # Migrations are run by hand first, so a push must not deploy on its own.
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: HTTP_PORT
+        value: "8080"
+      - key: HTTP_CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      # The browser never calls the API directly; set this to the web address.
+      - key: HTTP_ALLOWED_ORIGINS
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSLMODE
+        value: verify-full
+      - key: DB_MAX_CONNS
+        value: "5"
+      - key: DB_MIN_CONNS
+        value: "1"
+      - key: DB_MAX_CONN_IDLE_TIME
+        value: 1m
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TWO_FACTOR_ENCRYPTION_KEY
+        sync: false
+      # Checked at every start as well; less often lets the free database sleep.
+      - key: RECURRING_AUTO_INTERVAL
+        value: 1h
+      # Off until an SMTP provider is set up: reset codes then go to the log.
+      - key: SMTP_ENABLED
+        value: "false"
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_TLS
+        value: mandatory

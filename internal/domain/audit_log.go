@@ -39,6 +39,7 @@ const (
 	AuditModuleBudgets      AuditModule = "budgets"
 	AuditModuleCategories   AuditModule = "categories"
 	AuditModuleDataExport   AuditModule = "data_export"
+	AuditModuleDebts        AuditModule = "debts"
 	AuditModuleInsights     AuditModule = "insights"
 	AuditModuleRecurring    AuditModule = "recurring"
 	AuditModuleRoles        AuditModule = "roles"
@@ -52,7 +53,7 @@ const (
 
 // auditModuleList is in the order the filter dropdown shows them.
 var auditModuleList = []AuditModule{
-	AuditModuleAuth, AuditModuleBudgets, AuditModuleCategories, AuditModuleDataExport,
+	AuditModuleAuth, AuditModuleBudgets, AuditModuleCategories, AuditModuleDataExport, AuditModuleDebts,
 	AuditModuleInsights, AuditModuleRecurring, AuditModuleRoles,
 	AuditModuleGoals, AuditModuleSettings, AuditModuleShared,
 	AuditModuleTransactions, AuditModuleUsers, AuditModuleWallets,

@@ -99,6 +99,16 @@ var (
 		invalid:  domain.InvalidInput(domain.CodeGoalNotFound, "goal_id does not refer to an existing goal"),
 	}
 
+	debtErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeDebtNotFound, "debt not found"),
+		invalid:  domain.InvalidInput(domain.CodeDebtInvalidWallet, "wallet_id does not refer to an existing wallet").WithField("wallet_id"),
+	}
+
+	debtPaymentErrors = resourceErrors{
+		notFound: domain.NotFound(domain.CodeDebtPaymentNotFound, "payment not found"),
+		invalid:  domain.InvalidInput(domain.CodeDebtInvalidWallet, "wallet_id does not refer to an existing wallet").WithField("wallet_id"),
+	}
+
 	sharedBudgetErrors = resourceErrors{
 		notFound: domain.NotFound(domain.CodeSharedBudgetNotFound, "shared budget not found"),
 	}

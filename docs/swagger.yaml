@@ -422,6 +422,61 @@ definitions:
     required:
     - amount
     type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtPaymentRequestDTO:
+    properties:
+      amount:
+        example: 500000
+        type: integer
+      note:
+        example: First instalment
+        maxLength: 255
+        type: string
+      paid_at:
+        description: 'PaidAt: now when left out.'
+        example: "2026-12-18T09:00:00+07:00"
+        type: string
+      wallet_id:
+        description: 'WalletID: the debt''s own wallet when left out.'
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+    required:
+    - amount
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtRequestDTO:
+    properties:
+      amount:
+        example: 2000000
+        type: integer
+      counterparty:
+        example: Budi
+        maxLength: 100
+        type: string
+      direction:
+        enum:
+        - payable
+        - receivable
+        example: payable
+        type: string
+      due_date:
+        example: "2027-01-31"
+        type: string
+      note:
+        example: For the motorbike repair
+        maxLength: 255
+        type: string
+      occurred_at:
+        description: 'OccurredAt: now when left out.'
+        example: "2026-12-01T10:00:00+07:00"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+    required:
+    - amount
+    - counterparty
+    - direction
+    - wallet_id
+    type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateGoalRequestDTO:
     properties:
       icon:
@@ -694,6 +749,146 @@ definitions:
       currency:
         example: USD
         type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtOverviewResponseDTO:
+    properties:
+      currency:
+        example: IDR
+        type: string
+      net:
+        example: -500000
+        type: integer
+      payable:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO'
+      receivable:
+        $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO'
+      settled_count:
+        example: 3
+        type: integer
+      uncounted_debts:
+        example: 0
+        type: integer
+      upcoming:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+        type: array
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtPaymentResponseDTO:
+    properties:
+      amount:
+        example: 500000
+        type: integer
+      currency:
+        example: IDR
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      note:
+        example: First instalment
+        type: string
+      paid_at:
+        example: "2026-12-18T09:00:00+07:00"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      wallet_name:
+        example: Cash
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtReminderResponseDTO:
+    properties:
+      counterparty:
+        example: Budi
+        type: string
+      currency:
+        example: IDR
+        type: string
+      days_left:
+        example: 3
+        type: integer
+      debt_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      direction:
+        example: payable
+        type: string
+      due_date:
+        example: "2027-01-31"
+        type: string
+      outstanding:
+        example: 1500000
+        type: integer
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO:
+    properties:
+      amount:
+        example: 2000000
+        type: integer
+      counterparty:
+        example: Budi
+        type: string
+      created_at:
+        example: "2026-12-01T10:00:00+07:00"
+        type: string
+      currency:
+        example: IDR
+        type: string
+      days_left:
+        example: 44
+        type: integer
+      direction:
+        example: payable
+        type: string
+      due_date:
+        example: "2027-01-31"
+        type: string
+      id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      last_paid_at:
+        example: "2026-12-18T09:00:00+07:00"
+        type: string
+      note:
+        example: For the motorbike repair
+        type: string
+      occurred_at:
+        example: "2026-12-01T10:00:00+07:00"
+        type: string
+      outstanding:
+        example: 1500000
+        type: integer
+      paid:
+        example: 500000
+        type: integer
+      payment_count:
+        example: 1
+        type: integer
+      percent:
+        example: 25
+        type: integer
+      status:
+        example: open
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
+        type: string
+      wallet_name:
+        example: BCA
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtSideResponseDTO:
+    properties:
+      active_count:
+        example: 2
+        type: integer
+      outstanding:
+        example: 1500000
+        type: integer
+      overdue_count:
+        example: 0
+        type: integer
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.FilterOptionDTO:
     properties:
@@ -1351,6 +1546,10 @@ definitions:
       budget_days_left:
         example: 4
         type: integer
+      debts:
+        items:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtReminderResponseDTO'
+        type: array
       goals:
         items:
           $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.GoalReminderResponseDTO'
@@ -1995,6 +2194,33 @@ definitions:
       name:
         type: string
       type:
+        type: string
+    type: object
+  github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateDebtRequestDTO:
+    properties:
+      amount:
+        example: 2000000
+        type: integer
+      clear_due_date:
+        description: 'ClearDueDate: drops the date; an absent due_date means "unchanged".'
+        example: false
+        type: boolean
+      counterparty:
+        example: Budi
+        maxLength: 100
+        type: string
+      due_date:
+        example: "2027-01-31"
+        type: string
+      note:
+        example: For the motorbike repair
+        maxLength: 255
+        type: string
+      occurred_at:
+        example: "2026-12-01T10:00:00+07:00"
+        type: string
+      wallet_id:
+        example: b0000000-0000-0000-0000-000000000002
         type: string
     type: object
   github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateGoalRequestDTO:
@@ -3472,6 +3698,333 @@ paths:
       summary: Category options for one screen
       tags:
       - categories
+  /debts:
+    get:
+      parameters:
+      - description: payable or receivable
+        in: query
+        name: direction
+        type: string
+      - description: active or settled
+        in: query
+        name: status
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: 'Debts and loans of the logged-in user: unpaid first, nearest due date
+        leading'
+      tags:
+      - debts
+    post:
+      consumes:
+      - application/json
+      description: 'The wallet moves at once: borrowing brings the money in, lending
+        takes it out. Neither is income or expense.'
+      parameters:
+      - description: Debt data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtRequestDTO'
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Record money borrowed (payable) or lent (receivable)
+      tags:
+      - debts
+  /debts/{id}:
+    delete:
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Delete a debt and, with it, its payments
+      tags:
+      - debts
+    get:
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Debt detail
+      tags:
+      - debts
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to change
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.UpdateDebtRequestDTO'
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Correct a debt; its direction never changes
+      tags:
+      - debts
+  /debts/{id}/payments:
+    get:
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtPaymentResponseDTO'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Payments made against a debt, newest first
+      tags:
+      - debts
+    post:
+      consumes:
+      - application/json
+      description: Partial payments are fine; more than is still owed is refused.
+        The wallet moves at once.
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Payment data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.CreateDebtPaymentRequestDTO'
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Record a payment against a debt
+      tags:
+      - debts
+  /debts/{id}/payments/{paymentId}:
+    delete:
+      parameters:
+      - description: Debt ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Payment ID (UUID)
+        in: path
+        name: paymentId
+        required: true
+        type: string
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtResponseDTO'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: Remove a mistaken payment
+      tags:
+      - debts
+  /debts/overview:
+    get:
+      parameters:
+      - description: The caller's today (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_internal_delivery_http_dto.DebtOverviewResponseDTO'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error'
+      security:
+      - BearerAuth: []
+      summary: What is owed each way in the base currency, and the debts due soonest
+      tags:
+      - debts
   /goals:
     get:
       parameters:

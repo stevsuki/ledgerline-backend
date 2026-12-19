@@ -112,6 +112,18 @@ const (
 	CodeGoalInsufficientSaved    = "GOAL_INSUFFICIENT_SAVED"
 	CodeGoalContributionNotFound = "GOAL_CONTRIBUTION_NOT_FOUND"
 
+	CodeDebtNotFound          = "DEBT_NOT_FOUND"
+	CodeDebtInvalidData       = "DEBT_INVALID_DATA"
+	CodeDebtInvalidDirection  = "DEBT_INVALID_DIRECTION"
+	CodeDebtInvalidWallet     = "DEBT_INVALID_WALLET"
+	CodeDebtInvalidAmount     = "DEBT_INVALID_AMOUNT"
+	CodeDebtInvalidDate       = "DEBT_INVALID_DATE"
+	CodeDebtCurrencyLocked    = "DEBT_CURRENCY_LOCKED"
+	CodeDebtAmountBelowPaid   = "DEBT_AMOUNT_BELOW_PAID"
+	CodeDebtOverpaid          = "DEBT_OVERPAID"
+	CodeDebtPaymentNotFound   = "DEBT_PAYMENT_NOT_FOUND"
+	CodeDebtPaymentWrongMoney = "DEBT_PAYMENT_CURRENCY_MISMATCH"
+
 	CodeSharedBudgetNotFound       = "SHARED_BUDGET_NOT_FOUND"
 	CodeSharedBudgetInvalidData    = "SHARED_BUDGET_INVALID_DATA"
 	CodeSharedInvalidCurrency      = "SHARED_INVALID_CURRENCY"

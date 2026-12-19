@@ -14,6 +14,7 @@ const (
 	MenuWallets      = "wallets"
 	MenuRecurring    = "recurring"
 	MenuGoals        = "goals"
+	MenuDebts        = "debts"
 	MenuInsights     = "insights"
 	MenuReminders    = "reminders"
 	MenuShared       = "shared"

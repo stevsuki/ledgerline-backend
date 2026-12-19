@@ -83,6 +83,7 @@ func run() error {
 	transferRepo := postgres.NewTransferRepository(db)
 	recurringRepo := postgres.NewRecurringRepository(db)
 	goalRepo := postgres.NewGoalRepository(db)
+	debtRepo := postgres.NewDebtRepository(db)
 	twoFactorRepo := postgres.NewTwoFactorRepository(db)
 	sharedBudgetRepo := postgres.NewSharedBudgetRepository(db)
 
@@ -120,14 +121,15 @@ func run() error {
 	authService := service.NewAuthService(userRepo, hasher, tokenManager, mail, otpGenerator, passwordResetTokenRepo, menuRepo, txManager, cfg.OTP.TTL, auditLogRepo, twoFactorService)
 	roleService := service.NewRoleService(roleRepo, auditLogRepo)
 	auditLogService := service.NewAuditLogService(auditLogRepo)
-	walletService := service.NewWalletService(walletRepo, auditLogRepo, userRepo)
+	walletService := service.NewWalletService(walletRepo, auditLogRepo, userRepo, debtRepo)
 	budgetService := service.NewBudgetService(budgetRepo, categoryRepo, auditLogRepo, userRepo)
 	transactionService := service.NewTransactionService(transactionRepo, categoryRepo, walletRepo, auditLogRepo, userRepo)
 	transferService := service.NewTransferService(transferRepo, walletRepo, auditLogRepo)
 	importService := service.NewImportService(transactionRepo, transferRepo, categoryRepo, walletRepo, txManager, auditLogRepo)
 	recurringService := service.NewRecurringService(recurringRepo, categoryRepo, walletRepo, transactionService, txManager, auditLogRepo, userRepo)
 	goalService := service.NewGoalService(goalRepo, walletRepo, transactionRepo, txManager, auditLogRepo, userRepo)
-	reminderService := service.NewReminderService(recurringService, budgetService, goalService)
+	debtService := service.NewDebtService(debtRepo, walletRepo, txManager, auditLogRepo, userRepo)
+	reminderService := service.NewReminderService(recurringService, budgetService, goalService, debtService)
 	insightService := service.NewInsightService(transactionRepo, recurringRepo, userRepo)
 	sharedBudgetService := service.NewSharedBudgetService(sharedBudgetRepo, userRepo, txManager, auditLogRepo)
 
@@ -150,6 +152,7 @@ func run() error {
 		Transfer:     handler.NewTransferHandler(transferService),
 		Recurring:    handler.NewRecurringHandler(recurringService),
 		Goal:         handler.NewGoalHandler(goalService),
+		Debt:         handler.NewDebtHandler(debtService),
 		Reminder:     handler.NewReminderHandler(reminderService),
 		Insight:      handler.NewInsightHandler(insightService),
 		Shared:       handler.NewSharedBudgetHandler(sharedBudgetService),

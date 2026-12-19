@@ -143,6 +143,22 @@ The source of truth is [internal/domain/error_codes.go](internal/domain/error_co
 | `GOAL_INSUFFICIENT_SAVED` | 400 | A withdrawal, or removing a contribution, would leave the goal below 0; the message states what it holds (`field: amount`) |
 | `GOAL_CONTRIBUTION_NOT_FOUND` | 404 | No contribution with that id on that goal |
 
+## Debt
+
+| Code | Status | When |
+|---|---|---|
+| `DEBT_NOT_FOUND` | 404 | No debt with that id for this user |
+| `DEBT_INVALID_DATA` | 400 | `counterparty` is blank or longer than 100, or `note` is longer than 255 (`field: counterparty` / `note`) |
+| `DEBT_INVALID_DIRECTION` | 400 | `direction` is neither `payable` nor `receivable` (`field: direction`) |
+| `DEBT_INVALID_WALLET` | 400 | `wallet_id` names no wallet of this user (`field: wallet_id`) |
+| `DEBT_INVALID_AMOUNT` | 400 | An amount is not greater than 0 (`field: amount`) |
+| `DEBT_INVALID_DATE` | 400 | `due_date` is before the debt itself, or a payment's `paid_at` is (`field: due_date` / `paid_at`) |
+| `DEBT_CURRENCY_LOCKED` | 409 | A debt that already has payments was moved to a wallet in another currency (`field: wallet_id`) |
+| `DEBT_AMOUNT_BELOW_PAID` | 400 | `amount` was lowered below what is already paid; the message states it (`field: amount`) |
+| `DEBT_OVERPAID` | 400 | A payment is more than is still owed; the message states what is left (`field: amount`) |
+| `DEBT_PAYMENT_CURRENCY_MISMATCH` | 400 | A payment names a wallet in another currency than the debt (`field: wallet_id`) |
+| `DEBT_PAYMENT_NOT_FOUND` | 404 | No payment with that id on that debt |
+
 ## Shared budget
 
 A budget the caller is not an active member of answers `SHARED_BUDGET_NOT_FOUND`, never

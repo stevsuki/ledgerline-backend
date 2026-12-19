@@ -15,12 +15,16 @@ type WalletService struct {
 	walletRepo   domain.WalletRepository
 	auditLogRepo domain.AuditLogRepository
 	currencies   domain.BaseCurrencyReader
+	debtRepo     domain.DebtRepository
 }
 
 func NewWalletService(
-	walletRepo domain.WalletRepository, auditLogRepo domain.AuditLogRepository, currencies domain.BaseCurrencyReader,
+	walletRepo domain.WalletRepository,
+	auditLogRepo domain.AuditLogRepository,
+	currencies domain.BaseCurrencyReader,
+	debtRepo domain.DebtRepository,
 ) domain.WalletService {
-	return &WalletService{walletRepo: walletRepo, auditLogRepo: auditLogRepo, currencies: currencies}
+	return &WalletService{walletRepo: walletRepo, auditLogRepo: auditLogRepo, currencies: currencies, debtRepo: debtRepo}
 }
 
 func (s *WalletService) List(ctx context.Context, userID uuid.UUID) ([]domain.Wallet, error) {
@@ -178,6 +182,19 @@ func (s *WalletService) NetWorth(ctx context.Context, userID uuid.UUID, now time
 	if err != nil {
 		return domain.NetWorth{}, err
 	}
+
+	// What is owed either way counts too: each debt joins as a wallet of its own.
+	debts, err := s.debtRepo.List(ctx, userID, domain.DebtFilter{})
+	if err != nil {
+		return domain.NetWorth{}, err
+	}
+	debtMovements, err := s.debtRepo.MonthlyMovements(ctx, userID)
+	if err != nil {
+		return domain.NetWorth{}, err
+	}
+	wallets = append(wallets, debtsForNetWorth(debts, base)...)
+	movements = append(movements, debtMovements...)
+
 	return netWorthOf(wallets, movements, base, now), nil
 }
 
