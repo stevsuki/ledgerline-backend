@@ -20,6 +20,8 @@ $env:PGPASSWORD = "..."
 $env:PGDATABASE = "..."
 ```
 
+**Keputusan: mulai dari database bersih, jadi langsung ke Opsi B.** Opsi A hanya kalau nanti berubah pikiran.
+
 ### Opsi A: pindahkan data yang sekarang
 
 Database Neon harus masih kosong. Sesuaikan `postgres` dan `ledgerline` kalau `DB_USER` / `DB_NAME` di `.env` berbeda.
@@ -69,6 +71,17 @@ LEDGERLINE_API_URL=https://<nama>.onrender.com/api/v1
 ```
 
 Di pengaturan project, jadikan `dev` sebagai production branch, lalu deploy. Setelah alamatnya pasti, perbaiki `HTTP_ALLOWED_ORIGINS` di Render.
+
+## 3b. Akun admin pertama
+
+Database bersih tidak punya akun, dan setiap pendaftar mendapat role `User` (tanpa menu Users, Roles, dan Audit). Daftar dulu lewat web, lalu jalankan ini di *SQL Editor* Neon dengan email Anda:
+
+```sql
+UPDATE users SET role_id = '00000000-0000-0000-0000-000000000001'
+WHERE email = 'email-anda@contoh.com';
+```
+
+Hasilnya harus `UPDATE 1`. Keluar, lalu masuk lagi.
 
 ## 4. Email reset password (opsional)
 
