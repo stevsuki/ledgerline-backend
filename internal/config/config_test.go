@@ -28,19 +28,27 @@ func TestDatabase_DSNKeepsSpecialCharacters(t *testing.T) {
 	assert.Equal(t, "verify-full", parsed.Query().Get("sslmode"))
 }
 
+func TestHTTP_AddrPrefersThePlatformPort(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "0.0.0.0:8080", config.HTTP{Host: "0.0.0.0", Port: 8080}.Addr())
+	assert.Equal(t, "0.0.0.0:3000", config.HTTP{Host: "0.0.0.0", Port: 8080, PlatformPort: 3000}.Addr())
+}
+
 func TestConfig_Validate(t *testing.T) {
 	t.Parallel()
 
 	strong := strings.Repeat("k", 32)
 	tests := []struct {
-		name, env, jwt, twoFactor string
-		wantErr                   bool
+		name, env, jwt, twoFactor, cron string
+		wantErr                         bool
 	}{
-		{"development accepts anything", "development", "short", "", false},
-		{"production with both secrets", "production", strong, strong, false},
-		{"production with a short jwt secret", "production", "short", strong, true},
-		{"production with the example secret", "production", "replace-with-a-random-secret-min-32-chars", strong, true},
-		{"production without a 2fa key", "production", strong, "", true},
+		{"development accepts anything", "development", "short", "", "short", false},
+		{"production with both secrets", "production", strong, strong, "", false},
+		{"production with a short jwt secret", "production", "short", strong, "", true},
+		{"production with the example secret", "production", "replace-with-a-random-secret-min-32-chars", strong, "", true},
+		{"production without a 2fa key", "production", strong, "", "", true},
+		{"production with a short cron secret", "production", strong, strong, "short", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,6 +57,7 @@ func TestConfig_Validate(t *testing.T) {
 				App:       config.App{Env: tt.env},
 				JWT:       config.JWT{Secret: tt.jwt},
 				TwoFactor: config.TwoFactor{EncryptionKey: tt.twoFactor},
+				Cron:      config.Cron{Secret: tt.cron},
 			}
 			assert.Equal(t, tt.wantErr, cfg.Validate() != nil)
 		})

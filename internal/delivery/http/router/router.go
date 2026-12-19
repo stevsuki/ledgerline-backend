@@ -41,6 +41,7 @@ type Dependencies struct {
 	Reminder     *handler.ReminderHandler
 	Insight      *handler.InsightHandler
 	Shared       *handler.SharedBudgetHandler
+	Job          *handler.JobHandler
 }
 
 // New assembles the Gin engine with global middleware and all routes.
@@ -94,6 +95,8 @@ func New(deps Dependencies) *gin.Engine {
 	registerReminderRoutes(v1, deps)
 	registerInsightRoutes(v1, deps)
 	registerSharedBudgetRoutes(v1, deps)
+	// Called by the host's cron, which holds CRON_SECRET rather than a user token.
+	v1.GET("/jobs/recurring", deps.Job.RecordRecurring)
 
 	return engine
 }

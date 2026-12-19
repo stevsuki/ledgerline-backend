@@ -1,11 +1,11 @@
-# Deploy gratis: Neon + Render + Vercel
+# Deploy gratis: Neon + Vercel
 
 Urutannya penting: **database → API → web**. Jangan pernah menaruh password atau secret di file yang di-commit.
 
 ## 0. Sebelum mulai
 
-- Commit dan push kedua repo ke branch `dev` (Render dan Vercel membaca dari GitHub).
-- Buat akun Neon, Render, dan Vercel.
+- Commit dan push kedua repo ke branch `dev` (Vercel membaca dari GitHub).
+- Buat akun Neon dan Vercel. Render tidak dipakai lagi karena sekarang mewajibkan kartu, juga untuk plan Free.
 
 ## 1. Database (Neon)
 
@@ -42,35 +42,44 @@ Ulangi perintah ini setiap ada migrasi baru, **sebelum** deploy API:
 docker run --rm -v "${PWD}/db/migrations:/migrations" migrate/migrate:v4.18.1 -path /migrations -database "postgres://$($env:PGUSER):$($env:PGPASSWORD)@$($env:PGHOST):5432/$($env:PGDATABASE)?sslmode=require" up
 ```
 
-## 2. API (Render)
+## 2. API (Vercel)
 
-*New → Blueprint*, pilih repo `ledgerline-backend`, branch `dev`. Render membaca `render.yaml` dan meminta nilai berikut:
+*Add New → Project*, pilih repo `ledgerline-backend`, beri nama `ledgerline-api`. Vercel mengenali server Go dari `cmd/api/main.go`; region Singapura dan jadwal harian dibaca dari `vercel.json`. Isi environment variable untuk **Production**:
 
-| Variable | Isi |
-|---|---|
-| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | dari Neon |
-| `HTTP_ALLOWED_ORIGINS` | alamat web, misalnya `https://ledgerline-xxx.vercel.app` (boleh tebakan dulu, lalu diperbaiki) |
-| `TWO_FACTOR_ENCRYPTION_KEY` | lihat di bawah |
+```
+APP_ENV=production
+DB_HOST=<host Neon, tanpa -pooler>
+DB_USER=<user Neon>
+DB_PASSWORD=<password Neon>
+DB_NAME=ledgerline
+DB_SSLMODE=verify-full
+DB_MAX_CONNS=3
+DB_MIN_CONNS=1
+DB_MAX_CONN_IDLE_TIME=1m
+JWT_SECRET=<acak 1>
+TWO_FACTOR_ENCRYPTION_KEY=<acak 2>
+CRON_SECRET=<acak 3>
+RECURRING_AUTO_INTERVAL=0
+HTTP_CLIENT_IP_HEADER=X-Real-Ip
+HTTP_ALLOWED_ORIGINS=<alamat web>
+SMTP_ENABLED=false
+```
 
-`JWT_SECRET` dibuat otomatis oleh Render.
+Jangan isi `PORT` atau `HTTP_PORT`; Vercel menentukannya sendiri. Ketiga nilai acak harus berbeda dan minimal 32 karakter. Simpan di password manager: mengganti `TWO_FACTOR_ENCRYPTION_KEY` membuat 2FA yang sudah aktif tidak bisa dipakai. (Kalau data lama dipindahkan dan `.env` lama mengosongkannya, isi `ledgerline-2fa:` disambung `JWT_SECRET` lama.)
 
-**`TWO_FACTOR_ENCRYPTION_KEY`:**
-- Data lama dipindahkan dan `.env` lama mengosongkan variable ini: isi `ledgerline-2fa:` disambung `JWT_SECRET` lama, tanpa spasi. Nilai lain membuat 2FA yang sudah aktif tidak bisa dipakai.
-- Mulai kosong: isi nilai acak minimal 32 karakter.
+Di pengaturan project, jadikan `dev` sebagai production branch. Periksa hasilnya di `https://<nama-api>.vercel.app/health/ready`.
 
-Simpan nilainya di password manager. Periksa hasilnya di `https://<nama>.onrender.com/health/ready`.
-
-Deploy otomatis dimatikan. Untuk versi baru: jalankan migrasi (Opsi B), lalu *Manual Deploy*.
+Setiap push ke `dev` langsung men-deploy. Kalau ada migrasi baru, jalankan Opsi B **sebelum** push.
 
 ## 3. Web (Vercel)
 
 *Add New → Project*, pilih repo `ledgerline-web-ui`, lalu isi environment variable:
 
 ```
-LEDGERLINE_API_URL=https://<nama>.onrender.com/api/v1
+LEDGERLINE_API_URL=https://<nama-api>.vercel.app/api/v1
 ```
 
-Di pengaturan project, jadikan `dev` sebagai production branch, lalu deploy. Setelah alamatnya pasti, perbaiki `HTTP_ALLOWED_ORIGINS` di Render.
+Di pengaturan project, jadikan `dev` sebagai production branch, lalu deploy. Setelah alamatnya pasti, perbaiki `HTTP_ALLOWED_ORIGINS` di project API, lalu redeploy.
 
 ## 3b. Akun admin pertama
 
@@ -85,12 +94,13 @@ Hasilnya harus `UPDATE 1`. Keluar, lalu masuk lagi.
 
 ## 4. Email reset password (opsional)
 
-Selama `SMTP_ENABLED=false`, kode OTP hanya tercetak di log Render. Untuk mengirim email, pakai penyedia yang mendukung port **2525** (Render gratis memblokir 25, 465, 587), lalu isi `SMTP_ENABLED=true`, `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, dan `SMTP_FROM_ADDRESS`.
+Selama `SMTP_ENABLED=false`, kode OTP hanya tercetak di log Vercel. Untuk mengirim email, isi `SMTP_ENABLED=true`, `SMTP_PORT`, `SMTP_TLS=mandatory`, `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, dan `SMTP_FROM_ADDRESS`.
 
 ## Yang perlu diketahui
 
-- API tidur setelah 15 menit tanpa akses, lalu butuh sekitar 1 menit untuk bangun.
-- Pembayaran otomatis diproses saat API bangun, lalu tiap jam selama menyala.
+- Permintaan pertama setelah lama sepi lebih lambat, karena API dan database perlu bangun.
+- Pembayaran otomatis dicatat sekali sehari lewat tengah malam WIB oleh cron Vercel (`/api/v1/jobs/recurring`). Yang terlewat dikejar pada jadwal berikutnya.
+- Pembatas jumlah request dihitung per instance, jadi lebih longgar daripada satu server.
 - Pendaftaran akun terbuka untuk siapa pun yang tahu alamat webnya.
 - Alamat IP di log audit adalah milik server Vercel, bukan milik pengguna.
 - Backup rutin tetap perlu: jalankan `pg_dump` ke Neon dan simpan hasilnya di luar Neon.

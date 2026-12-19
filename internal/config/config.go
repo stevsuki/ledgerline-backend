@@ -22,6 +22,7 @@ type Config struct {
 	OTP       OTP
 	TwoFactor TwoFactor
 	Recurring Recurring
+	Cron      Cron
 	Log       Log
 }
 
@@ -34,8 +35,10 @@ type App struct {
 func (a App) IsProduction() bool { return a.Env == "production" }
 
 type HTTP struct {
-	Host            string        `env:"HTTP_HOST" envDefault:"0.0.0.0"`
-	Port            int           `env:"HTTP_PORT" envDefault:"8080"`
+	Host string `env:"HTTP_HOST" envDefault:"0.0.0.0"`
+	Port int    `env:"HTTP_PORT" envDefault:"8080"`
+	// PlatformPort: the port the host assigns (Vercel, Render); it wins over Port.
+	PlatformPort    int           `env:"PORT"`
 	ReadTimeout     time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"10s"`
 	WriteTimeout    time.Duration `env:"HTTP_WRITE_TIMEOUT" envDefault:"15s"`
 	IdleTimeout     time.Duration `env:"HTTP_IDLE_TIMEOUT" envDefault:"60s"`
@@ -49,7 +52,13 @@ type HTTP struct {
 	ClientIPHeader string `env:"HTTP_CLIENT_IP_HEADER"`
 }
 
-func (h HTTP) Addr() string { return fmt.Sprintf("%s:%d", h.Host, h.Port) }
+func (h HTTP) Addr() string {
+	port := h.Port
+	if h.PlatformPort != 0 {
+		port = h.PlatformPort
+	}
+	return fmt.Sprintf("%s:%d", h.Host, port)
+}
 
 type Database struct {
 	Host            string        `env:"DB_HOST" envDefault:"localhost"`
@@ -91,7 +100,13 @@ type OTP struct {
 
 type Recurring struct {
 	// AutoInterval: how often automatic payments that have fallen due are looked for.
+	// 0 turns the server's own clock off, for a host that calls /jobs/recurring instead.
 	AutoInterval time.Duration `env:"RECURRING_AUTO_INTERVAL" envDefault:"5m"`
+}
+
+type Cron struct {
+	// Secret: what the host's cron must present. Empty keeps the job endpoints closed.
+	Secret string `env:"CRON_SECRET"`
 }
 
 type TwoFactor struct {
@@ -162,6 +177,9 @@ func (c Config) Validate() error {
 	}
 	if len(c.TwoFactor.EncryptionKey) < minSecretLength {
 		errs = append(errs, fmt.Errorf("TWO_FACTOR_ENCRYPTION_KEY must have at least %d characters", minSecretLength))
+	}
+	if c.Cron.Secret != "" && len(c.Cron.Secret) < minSecretLength {
+		errs = append(errs, fmt.Errorf("CRON_SECRET must have at least %d characters", minSecretLength))
 	}
 	return errors.Join(errs...)
 }

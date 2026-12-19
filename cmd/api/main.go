@@ -156,12 +156,15 @@ func run() error {
 		Reminder:     handler.NewReminderHandler(reminderService),
 		Insight:      handler.NewInsightHandler(insightService),
 		Shared:       handler.NewSharedBudgetHandler(sharedBudgetService),
+		Job:          handler.NewJobHandler(recurringService, cfg.Cron.Secret),
 	})
 
 	var jobs sync.WaitGroup
-	jobs.Go(func() {
-		scheduler.Every(ctx, cfg.Recurring.AutoInterval, "recurring", log, recurringService.RecordDue)
-	})
+	if cfg.Recurring.AutoInterval > 0 {
+		jobs.Go(func() {
+			scheduler.Every(ctx, cfg.Recurring.AutoInterval, "recurring", log, recurringService.RecordDue)
+		})
+	}
 	// Ends before the deferred database close, so a payment is never cut off halfway.
 	defer jobs.Wait()
 	defer stop()

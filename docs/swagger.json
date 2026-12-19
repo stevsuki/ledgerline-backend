@@ -3029,6 +3029,38 @@
                 }
             }
         },
+        "/jobs/recurring": {
+            "get": {
+                "description": "Called by the host's cron with `Authorization: Bearer {CRON_SECRET}`. Closed while CRON_SECRET is empty. Safe to repeat: a payment is recorded once.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "jobs"
+                ],
+                "summary": "Record the automatic payments that are due",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Success"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_stevensuki_ledgerline-backend_pkg_response.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/recurring": {
             "get": {
                 "security": [
